@@ -364,11 +364,11 @@ function bindSettings(){$('#bk2').onclick=()=>go('home');$('#so').onclick=()=>{p
  $('#ip').onclick=()=>{try{const o=JSON.parse($('#im').value);if(!o||typeof o.q!=='object')throw 0;S=norm(o);save();push();applyTheme();toast('Restored');render()}catch(e){$('#ie').textContent='That doesn’t look like a progress copy.'}}}
 
 /* ---------- Exams: OSPE · OSCE · CRE · PBL ---------- */
-let exSeg='ospe',exLab='all',labTab='st',orun=null,otimer=null,KEYB=null,CK=null;const IMG={};
+let exSeg='ospe',exLab='all',labTab='st',gdSrc='ln',orun=null,otimer=null,KEYB=null,CK=null;const IMG={};
 const EX=()=>D.exams;
-const LSHORT={'1':'Back & vertebral column','2':'LL bones & joints','3':'Gluteal & thigh','4':'Knee & anterolateral leg','5':'Posterior leg & sole','6':'LL vessels & nerves','7':'UL bones, shoulder & arm','8':'Axilla',hi:'Histology',pc:'Physio & computer'};
+const LSHORT={'1':'Back & vertebral column','2':'LL bones & joints','3':'Gluteal & thigh','4':'Knee & anterolateral leg','5':'Posterior leg & sole','6':'LL vessels & nerves','7':'UL bones, shoulder & arm','8':'Axilla','9':'Forearm & hand','10':'UL vessels & nerves','11':'Surface anatomy',rev:'Revision notes',hi:'Histology',pc:'Physio & computer'};
 const labOf=id=>EX().labs.find(x=>x.id===id);
-const labLabel=id=>(/^\d$/.test(id)?'Lab '+id+' · ':'')+(LSHORT[id]||id);
+const labLabel=id=>(/^\d+$/.test(id)?'Lab '+id+' · ':'')+(LSHORT[id]||id);
 async function ckey(){if(!CK)CK=await crypto.subtle.importKey('raw',Uint8Array.from(atob(KEYB),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);return CK}
 function imgURL(id){if(!IMG[id])IMG[id]=(async()=>{const r=await fetch('img/'+id+'.bin');if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer());const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await ckey(),b.slice(12));return URL.createObjectURL(new Blob([pt],{type:'image/jpeg'}))})();return IMG[id]}
 let IO=null;
@@ -389,13 +389,14 @@ function vExams(){
  let h=`<h1>Exams</h1><p class="muted">Practical and case stations for the MSK final.</p><div class="seg" id="exs" style="margin:10px 0 4px">${segs.map(([k,l])=>`<button data-v="${k}" class="${exSeg===k?'on':''}">${l}</button>`).join('')}</div>`;
  if(exSeg==='ospe'){
   if(sub&&sub.startsWith('lab:')){const lab=labOf(sub.slice(4)),qf=qfFor(lab.id);
-   const tabs=[['st','Past stations · '+lab.stations.length],['gd','Lab guide'],['qf','Quick-fire · '+qf.length]].filter(t=>t[0]!=='st'||lab.stations.length).filter(t=>t[0]!=='gd'||lab.kind==='anat');
+   const tabs=[['st','Past stations · '+lab.stations.length],['gd','Lab guide'],['qf','Quick-fire · '+qf.length]].filter(t=>t[0]!=='st'||lab.stations.length).filter(t=>t[0]!=='gd'||(lab.ln||[]).length||lab.guide.length).filter(t=>t[0]!=='qf'||qf.length||!lab.stations.length&&!(lab.ln||[]).length);
    if(!tabs.some(t=>t[0]===labTab))labTab=tabs[0][0];
    let body='';
    if(labTab==='st')body=`<button class="btn pri full" id="olab" style="margin:4px 0 12px"><i class="ti ti-clock" aria-hidden="true"></i>Timed run · ${lab.stations.length} stations</button>`+lab.stations.map(st=>stationHTML(st)).join('');
-   else if(labTab==='gd')body=lab.guide.length?`<p class="muted">Lab Nab photos with labels, one checklist group per page. Tap a page to zoom.</p>`+lab.guide.map(i=>`<img class="gpage zm" data-enc="${i}" alt="Lab guide page">`).join(''):`<div class="card empty">The photo guide for this lab is coming next.${lab.scope.length?'':''}</div>`;
+   else if(labTab==='gd'){const both=(lab.ln||[]).length&&lab.guide.length,src=both?gdSrc:((lab.ln||[]).length?'ln':'dt'),pages=src==='ln'?lab.ln:lab.guide;
+    body=(both?`<div class="seg" id="gsrc" style="margin:0 0 10px"><button data-v="ln" class="${src==='ln'?'on':''}">Lab Nab</button><button data-v="dt" class="${src==='dt'?'on':''}">Detailed (checked vs Moore's)</button></div>`:'')+`<p class="muted">${src==='ln'?'Lab Nab (Batch 10/14): the lab photos with labels and the notes beside them.':'Every checklist structure with origin, insertion, nerve and action, checked against Moore\'s.'} Tap a page to zoom.</p>`+pages.map(i=>`<img class="gpage zm" data-enc="${i}" alt="Lab guide page">`).join('')}
    else body=(qf.length?`<button class="btn full" id="oqf" style="margin:4px 0 12px"><i class="ti ti-clock" aria-hidden="true"></i>Timed run · ${qf.length}</button>`+qf.map(o=>qfHTML(o)).join(''):'<div class="card empty">No quick-fire questions for this lab yet.</div>');
-   return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>OSPE</button><div class="muted">${/^\d$/.test(lab.id)?'Anatomy lab '+lab.id:'OSPE'}</div><h1>${esc(lab.title)}</h1>
+   return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>OSPE</button><div class="muted">${/^\d+$/.test(lab.id)?'Anatomy lab '+lab.id:'OSPE'}</div><h1>${esc(lab.title)}</h1>
    ${lab.scope.length?`<details class="card"><summary><b>What the lab checklist says you must identify</b></summary><ul class="scope" style="padding-left:18px;margin:6px 0 0">${lab.scope.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
    <div class="seg" id="ltab" style="margin:8px 0 14px">${tabs.map(([k,l])=>`<button data-v="${k}" class="${labTab===k?'on':''}">${esc(l)}</button>`).join('')}</div>${body}`}
   const miss=allStations().filter(o=>S.os[o.id]>0).length+EX().ospe.filter(o=>S.os[o.id]>0).length,notes=ospeNotes(),pool=mockPool();
@@ -403,7 +404,7 @@ function vExams(){
   <h2>Mock OSPE</h2><div class="chips"><button class="chip${exLab==='all'?' on':''}" data-lab="all">All labs</button>${EX().labs.filter(l=>l.stations.length).map(l=>`<button class="chip${exLab===l.id?' on':''}" data-lab="${l.id}">Lab ${l.id}</button>`).join('')}</div>
   <button class="btn pri full" id="ogo"><i class="ti ti-clock" aria-hidden="true"></i>Start · ${Math.min(12,pool.length)} stations, 60 s each</button>
   ${miss?`<button class="btn full" id="omiss" style="margin-top:8px">Retry missed · ${miss}</button>`:''}
-  <h2>Labs</h2><div class="list">${EX().labs.map(l=>`<button class="li" data-ol="${l.id}"><span class="num">${/^\d$/.test(l.id)?'Lab '+l.id:''}</span><span class="t">${esc(l.title)}<br><span class="muted" style="font-size:12.5px">${[l.stations.length?l.stations.length+' past stations':'',l.guide.length?'photo guide':'',qfFor(l.id).length?qfFor(l.id).length+' quick-fire':''].filter(Boolean).join(' · ')}</span></span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`).join('')}</div>
+  <h2>Labs</h2><div class="list">${EX().labs.map(l=>`<button class="li" data-ol="${l.id}"><span class="num">${/^\d+$/.test(l.id)?'Lab '+l.id:''}</span><span class="t">${esc(l.title)}<br><span class="muted" style="font-size:12.5px">${[l.stations.length?l.stations.length+' past stations':'',(l.ln||[]).length?'Lab Nab':'',l.guide.length?'detailed guide':'',qfFor(l.id).length?qfFor(l.id).length+' quick-fire':''].filter(Boolean).join(' · ')}</span></span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`).join('')}</div>
   ${notes.length?`<h2>Doctors said: this comes in the OSPE</h2><div class="dn">${notes.map(n=>`<div class="n"><span class="nk nk-ospe">${esc(n.id)}</span><span>${esc(n.t)} <span class="who">— ${esc(n.who)}</span></span></div>`).join('')}</div>`:''}`;return h}
  if(exSeg==='osce'){
   if(sub&&sub.startsWith('osce:')){const o=EX().osce.find(x=>x.id===sub.slice(5)),done=S.oc[o.id]||[];
@@ -452,9 +453,10 @@ function bindExams(){
   const a=$('#ook'),b=$('#omx');if(a)a.onclick=()=>mark(true);if(b)b.onclick=()=>mark(false);return}
  const bk=$('#bk');if(bk)bk.onclick=()=>go('exams');
  const sg=$('#exs');if(sg)sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{exSeg=b.dataset.v;sub=null;render()});
+ const gs2=$('#gsrc');if(gs2)gs2.querySelectorAll('button').forEach(b=>b.onclick=()=>{gdSrc=b.dataset.v;render()});
  const lt=$('#ltab');if(lt)lt.querySelectorAll('button').forEach(b=>b.onclick=()=>{labTab=b.dataset.v;render()});
  document.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{exLab=b.dataset.lab;render()});
- document.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{labTab='st';go('exams','lab:'+b.dataset.ol)});
+ document.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{labTab=labOf(b.dataset.ol).stations.length?'st':'gd';go('exams','lab:'+b.dataset.ol)});
  document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const a=document.getElementById('a'+b.dataset.rv);a.hidden=!a.hidden;b.textContent=a.hidden?'Show answer':'Hide answer'});
  const og=$('#ogo');if(og)og.onclick=()=>startOspe(shuffle(mockPool().slice()).slice(0,12),'Mock OSPE');
  const om=$('#omiss');if(om)om.onclick=()=>startOspe(shuffle(allStations().concat(EX().ospe).filter(o=>S.os[o.id]>0)),'Missed stations');
