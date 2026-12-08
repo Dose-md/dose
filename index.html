@@ -256,7 +256,7 @@ function drawEnd(){const z=quiz,p=Math.round(100*z.score/z.list.length);
 
 /* ---------- views ---------- */
 function vHome(){const due=dueList(),dl=daysTo(S.exam),tb=[].concat(...D.index.map(x=>L(x.id).tb)),seen=tb.filter(q=>st(q.id)).length,all=Object.values(Q),a=acc(all);
- const todo=D.index.filter(x=>!S.studied[x.id]).filter(x=>x.subject!=='PBL'&&x.id!=='other').sort((x,y)=>(y.score||0)-(x.score||0)).slice(0,3);
+ const todo=D.index.filter(x=>!S.studied[x.id]).filter(x=>x.subject!=='PBL'&&x.id!=='other'&&x.hasSum).sort((x,y)=>(y.score||0)-(x.score||0)).slice(0,3);
  const w=weakTypes()[0];
  return`<div class="muted">MSK final · ${esc(S.exam)}</div><h1>${dl>0?dl+' days left':dl===0?'Exam day':'Exam passed'}</h1>
  <div class="dose"><div style="font-size:14px;opacity:.85">Today's dose</div><div class="big">${due.length}</div><div style="font-size:15px;opacity:.9">${due.length===1?'question':'questions'} due for review</div>
@@ -264,7 +264,7 @@ function vHome(){const due=dueList(),dl=daysTo(S.exam),tb=[].concat(...D.index.m
  <div class="stats"><div class="stat"><b>${tb.length?Math.round(100*seen/tb.length):0}%</b><span>Test bank done</span></div><div class="stat"><b>${a?a.p+'%':'–'}</b><span>Accuracy</span></div><div class="stat"><b>${streak()}</b><span>Day streak</span></div></div>
  ${w?`<button class="alert" id="wk"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>Weak spot: <b>${esc(w.k)}</b> ${w.p}%</span></button>`:''}
  <h2>Study today</h2><div class="list">${todo.map(x=>`<button class="li${x.ready?'':' off'}" data-l="${x.id}"><span class="num">${esc(x.id)}</span><span class="t">${esc(x.title)}</span>${yTag(x.yld)}</button>`).join('')}</div>
- <p class="muted" style="margin-top:14px">Ordered by how often each lecture appears in past exams. All midterm lectures have their test bank; summaries and explanations are being added.</p>`}
+ <p class="muted" style="margin-top:14px">Ordered by how often each lecture appears in past exams. Weeks 1–5 have summaries and test banks. Weeks 6–8 already have their past final questions; summaries come as the lectures are given.</p>`}
 function bindHome(){$('#d5').onclick=()=>{let ids=dueList().slice(0,5);let list=ids.map(i=>Q[i]);
   if(list.length<5){const extra=Object.values(Q).filter(q=>q.kind==='tb'&&!st(q.id)).sort((a,b)=>b.rep-a.rep).slice(0,5-list.length);list=list.concat(extra)}
   startQuiz('5-minute review',list,'home')};
