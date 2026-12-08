@@ -507,14 +507,14 @@ function showInvite(u,msg){gate(`<div class="logo" style="font-size:26px;margin-
   db.collection('members').doc(u.uid).set({invite:code,name:nm.slice(0,60),at:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>enter(u)).catch(()=>{$('#er').textContent='That invite code isn’t right. Check it with whoever invited you.'})}}
 async function decrypt(b64,kb64){const raw=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0)),kb=Uint8Array.from(atob(kb64),c=>c.charCodeAt(0));
  const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12));return JSON.parse(new TextDecoder().decode(pt))}
-async function enter(u){gate('<div class="empty">Loading your dose…</div>');
+async function enter(u){gate('<div class="empty">Loading your dose…</div>');setTimeout(()=>{const v=$('#view');if(v&&/Loading your dose/.test(v.textContent))v.innerHTML+='<div class="empty" style="margin-top:8px">Taking longer than usual. Check your internet, then <a href="#" onclick="location.reload();return false">reload</a>.</div>'},15000);
  try{const [kd,pd,enc]=await Promise.all([db.collection('config').doc('key').get(),db.collection('progress').doc(u.uid).get(),fetch('data.enc?v='+Date.now()).then(r=>r.text())]);
   KEYB=kd.data().k;D=await decrypt(enc,KEYB);
   const local=lsGet('dose.p.'+u.uid),lo=local?norm(JSON.parse(local)):null,ro=pd.exists?norm(JSON.parse(pd.data().s)):null;
   S=lo&&ro?(lo.at>ro.at?lo:ro):(lo||ro||fresh());if(!lo&&!ro&&D.exam)S.exam=D.exam;UID=u.uid;applyTheme();
  }catch(e){gate('<div class="empty">Couldn’t load the content. Check your connection and refresh.</div>');return}
  for(const [id,l] of Object.entries(D.lectures)){l.tb.forEach(q=>{q.lec=id;q.kind='tb';q.block='msk';Q[q.id]=q});l.practice.forEach(q=>{q.lec=id;q.kind='pr';q.rep=0;q.block='msk';Q[q.id]=q})}
- $('#blocks').style.display='';$('.tabs').style.display='';drawBlocks();const h=location.hash.slice(1);go(TABS.some(t=>t[0]===h)||h==='settings'?h:'home')}
+ try{$('#blocks').style.display='';$('.tabs').style.display='';drawBlocks();const h=location.hash.slice(1);go(TABS.some(t=>t[0]===h)||h==='settings'?h:'home')}catch(e){gate(`<div class="empty">Something went wrong while opening Dose.<br><small>${esc(String(e&&e.message||e))}</small><br><br><button class="btn pri" onclick="location.hash='';location.reload()">Reload</button></div>`)}}
 S.theme=lsGet('dose.theme')||'light';applyTheme();gate('<div class="empty">Loading…</div>');
 auth.getRedirectResult().catch(()=>{});
 auth.onAuthStateChanged(async u=>{if(!u){UID=null;showSignIn();return}
