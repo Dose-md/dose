@@ -150,6 +150,18 @@ h2{font-size:17px;margin:22px 0 10px;font-weight:600}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
+.sphoto{display:block;width:100%;border-radius:10px;background:var(--line);min-height:180px;margin:6px 0;cursor:zoom-in}
+.sphoto.ld,.gpage.ld{min-height:0}
+.gpage{display:block;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:400px;margin:0 0 10px;cursor:zoom-in}
+.sq{border-top:1px dashed var(--line);padding:10px 0 2px;margin-top:8px}.sq .p{font-weight:500}
+.btn.sm{min-height:36px;font-size:14px;margin-top:8px;padding:0 12px}
+.ans .ex{font-size:14px;color:var(--sub);margin-top:4px}
+details.card summary{cursor:pointer;list-style:none}details.card summary::-webkit-details-marker{display:none}details.card summary b:after{content:" ▾";color:var(--mut)}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:flex;flex-direction:column}
+.viewer .vin{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center}
+.viewer .vin img{width:100%;max-width:1000px;cursor:zoom-in}.viewer .vin img.big{width:220%;max-width:none;cursor:zoom-out}
+.viewer .vx{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:22px}
+.viewer .vh{color:#bbb;font-size:12.5px;text-align:center;padding:8px}
 .case{background:var(--accbg);border-radius:12px;padding:12px 14px;margin:8px 0 4px;font-size:15px;line-height:1.6}.case b{display:block;font-size:12px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
 .station{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
 .station .p{font-weight:500;font-size:16px;line-height:1.5}
@@ -352,30 +364,47 @@ function bindSettings(){$('#bk2').onclick=()=>go('home');$('#so').onclick=()=>{p
  $('#ip').onclick=()=>{try{const o=JSON.parse($('#im').value);if(!o||typeof o.q!=='object')throw 0;S=norm(o);save();push();applyTheme();toast('Restored');render()}catch(e){$('#ie').textContent='That doesn’t look like a progress copy.'}}}
 
 /* ---------- Exams: OSPE · OSCE · CRE · PBL ---------- */
-let exSeg='ospe',exLab='all',orun=null,otimer=null;
+let exSeg='ospe',exLab='all',labTab='st',orun=null,otimer=null,KEYB=null,CK=null;const IMG={};
 const EX=()=>D.exams;
-function ospeList(){return EX().ospe.filter(o=>exLab==='all'||o.lab===exLab)}
-function labName(id){const l=EX().labs.find(x=>x.id===id);return l?l.title:id}
-function fig(o){return o.img?`<div class="ospefig"><img src="${esc(o.img)}" alt="OSPE specimen">${(o.pins||[]).map((p,i)=>`<span class="pin" style="left:${p.x}%;top:${p.y}%">${p.n||i+1}</span>`).join('')}</div>`:''}
-function ospeNotes(){const out=[];for(const [id,l] of Object.entries(D.lectures))(l.notes||[]).forEach(n=>{if(n.k==='ospe')out.push({id,...n})});return out}
+const LSHORT={'1':'Back & vertebral column','2':'LL bones & joints','3':'Gluteal & thigh','4':'Knee & anterolateral leg','5':'Posterior leg & sole','6':'LL vessels & nerves','7':'UL bones, shoulder & arm','8':'Axilla',hi:'Histology',pc:'Physio & computer'};
+const labOf=id=>EX().labs.find(x=>x.id===id);
+const labLabel=id=>(/^\d$/.test(id)?'Lab '+id+' · ':'')+(LSHORT[id]||id);
+async function ckey(){if(!CK)CK=await crypto.subtle.importKey('raw',Uint8Array.from(atob(KEYB),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);return CK}
+function imgURL(id){if(!IMG[id])IMG[id]=(async()=>{const r=await fetch('img/'+id+'.bin');if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer());const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await ckey(),b.slice(12));return URL.createObjectURL(new Blob([pt],{type:'image/jpeg'}))})();return IMG[id]}
+let IO=null;
+function hydrate(){const load=im=>{const id=im.dataset.enc;im.removeAttribute('data-enc');imgURL(id).then(u=>{im.src=u;im.classList.add('ld')}).catch(()=>{im.alt='Image didn’t load — check your connection'})};
+ if(!IO&&'IntersectionObserver' in window)IO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){IO.unobserve(e.target);load(e.target)}}),{rootMargin:'800px'});
+ document.querySelectorAll('img[data-enc]').forEach(im=>IO?IO.observe(im):load(im));
+ document.querySelectorAll('img.zm').forEach(im=>im.onclick=()=>{if(!im.src)return;const o=document.createElement('div');o.className='viewer';o.innerHTML=`<button class="vx" aria-label="Close"><i class="ti ti-x" aria-hidden="true"></i></button><div class="vin"><img src="${im.src}" alt=""></div><div class="vh">Tap the photo to zoom</div>`;document.body.appendChild(o);const v=o.querySelector('.vin img');v.onclick=()=>v.classList.toggle('big');o.querySelector('.vx').onclick=()=>o.remove()})}
+const pics=ids=>ids.map(i=>`<img class="sphoto zm" data-enc="${i}" alt="Station photo">`).join('');
+function stationHTML(st,reveal){return`<div class="station"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${esc(st.id.replace(/L(\d)S(\d+)/,'Lab $1 · Station $2'))}</b><span class="muted" style="font-size:12.5px;text-align:right">${esc(st.batch)}</span></div>${pics(st.imgs)}${st.note?`<div class="muted" style="font-size:13.5px;margin:6px 0">${esc(st.note)}</div>`:''}
+ ${st.qs.map((q,k)=>`<div class="sq"><div class="p">${esc(q.q)}</div>${reveal==='all'?ansHTML(q):reveal==='none'?'':`<div hidden id="a${st.id}_${k}">${ansHTML(q)}</div><button class="btn sm" data-rv="${st.id}_${k}">Show answer</button>`}</div>`).join('')}</div>`}
+const ansHTML=q=>`<div class="ans"><b>${esc(q.a)}</b>${q.e?`<div class="ex">${esc(q.e)}</div>`:''}</div>`;
+function qfHTML(o,reveal){return`<div class="station"><div class="p">${esc(o.q)}</div>${reveal?`<div class="ans"><b>${esc(o.a)}</b>${o.tip?`<div class="tp">${esc(o.tip)}</div>`:''}</div>`:`<div class="ans" hidden id="a${o.id}"><b>${esc(o.a)}</b>${o.tip?`<div class="tp">${esc(o.tip)}</div>`:''}</div><button class="btn sm" data-rv="${o.id}">Show answer</button>`}${S.os[o.id]!==undefined?`<span class="tag ${S.os[o.id]>0?'t-high':'t-grn'}" style="margin-left:8px">${S.os[o.id]>0?'Missed last time':'Got it'}</span>`:''}</div>`}
+const allStations=()=>[].concat(...EX().labs.map(l=>l.stations));
+const qfFor=id=>EX().ospe.filter(o=>o.lab===id);
 function vExams(){
  if(orun)return drawOrun();
  const segs=[['ospe','OSPE'],['osce','OSCE'],['cre','CRE'],['pbl','PBL']];
  let h=`<h1>Exams</h1><p class="muted">Practical and case stations for the MSK final.</p><div class="seg" id="exs" style="margin:10px 0 4px">${segs.map(([k,l])=>`<button data-v="${k}" class="${exSeg===k?'on':''}">${l}</button>`).join('')}</div>`;
  if(exSeg==='ospe'){
-  if(sub&&sub.startsWith('lab:')){const lab=EX().labs.find(x=>x.id===sub.slice(4)),st=EX().ospe.filter(o=>o.lab===lab.id);
-   return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>OSPE</button><div class="muted">${esc(lab.who)}</div><h1>${esc(lab.title)}</h1>
-   <div class="card"><b>What the lab checklist says you must identify</b><ul class="scope" style="padding-left:18px;margin:6px 0 0">${lab.scope.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
-   <button class="btn pri full" id="olab" style="margin:4px 0 14px"><i class="ti ti-clock" aria-hidden="true"></i>Timed run · ${st.length} stations</button>
-   <h2>Stations · tap to reveal</h2>${st.map(o=>`<div class="station">${fig(o)}<div class="p">${esc(o.q)}</div><div class="ans" hidden id="a${o.id}"><b>${esc(o.a)}</b>${o.tip?`<div class="tp">${esc(o.tip)}</div>`:''}</div><button class="btn" style="margin-top:10px" data-rv="${o.id}">Show answer</button>${S.os[o.id]?`<span class="tag ${S.os[o.id]>0?'t-high':'t-grn'}" style="margin-left:8px">${S.os[o.id]>0?'Missed last time':'Got it'}</span>`:''}</div>`).join('')}`}
-  const miss=EX().ospe.filter(o=>S.os[o.id]>0),notes=ospeNotes();
-  h+=`<div class="card" style="margin-top:12px"><b>How it runs</b><p class="muted" style="margin:4px 0 0">Each station gives you a specimen or slide with a pin and one question. Here you get 60 seconds per station, answer in your head or on paper, then check and mark yourself.</p></div>
-  <h2>Mock OSPE</h2><div class="chips">${[['all','All labs']].concat(EX().labs.map(l=>[l.id,{vc:'Vertebral column',bj:'Bones & joints',mu:'Muscles',vn:'Vessels & nerves',hi:'Histology',pc:'Physio & computer'}[l.id]||l.title])).map(([k,l])=>`<button class="chip${exLab===k?' on':''}" data-lab="${k}">${esc(l)}</button>`).join('')}</div>
-  <button class="btn pri full" id="ogo"><i class="ti ti-clock" aria-hidden="true"></i>Start · ${Math.min(15,ospeList().length)} stations, 60 s each</button>
-  ${miss.length?`<button class="btn full" id="omiss" style="margin-top:8px">Retry missed stations · ${miss.length}</button>`:''}
-  <h2>Labs</h2><div class="list">${EX().labs.map(l=>{const n=EX().ospe.filter(o=>o.lab===l.id).length;return`<button class="li" data-ol="${l.id}"><span class="t">${esc(l.title)}<br><span class="muted" style="font-size:12.5px">${esc(l.who)}</span></span><span class="tag t-acc">${n}</span></button>`}).join('')}</div>
-  ${notes.length?`<h2>Doctors said: this comes in the OSPE</h2><div class="dn">${notes.map(n=>`<div class="n"><span class="nk nk-ospe">${esc(n.id)}</span><span>${esc(n.t)} <span class="who">— ${esc(n.who)}</span></span></div>`).join('')}</div>`:''}
-  <p class="muted">Specimen photos with pins are added lab by lab. Until then each station is described the way it is asked.</p>`;return h}
+  if(sub&&sub.startsWith('lab:')){const lab=labOf(sub.slice(4)),qf=qfFor(lab.id);
+   const tabs=[['st','Past stations · '+lab.stations.length],['gd','Lab guide'],['qf','Quick-fire · '+qf.length]].filter(t=>t[0]!=='st'||lab.stations.length).filter(t=>t[0]!=='gd'||lab.kind==='anat');
+   if(!tabs.some(t=>t[0]===labTab))labTab=tabs[0][0];
+   let body='';
+   if(labTab==='st')body=`<button class="btn pri full" id="olab" style="margin:4px 0 12px"><i class="ti ti-clock" aria-hidden="true"></i>Timed run · ${lab.stations.length} stations</button>`+lab.stations.map(st=>stationHTML(st)).join('');
+   else if(labTab==='gd')body=lab.guide.length?`<p class="muted">Lab Nab photos with labels, one checklist group per page. Tap a page to zoom.</p>`+lab.guide.map(i=>`<img class="gpage zm" data-enc="${i}" alt="Lab guide page">`).join(''):`<div class="card empty">The photo guide for this lab is coming next.${lab.scope.length?'':''}</div>`;
+   else body=(qf.length?`<button class="btn full" id="oqf" style="margin:4px 0 12px"><i class="ti ti-clock" aria-hidden="true"></i>Timed run · ${qf.length}</button>`+qf.map(o=>qfHTML(o)).join(''):'<div class="card empty">No quick-fire questions for this lab yet.</div>');
+   return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>OSPE</button><div class="muted">${/^\d$/.test(lab.id)?'Anatomy lab '+lab.id:'OSPE'}</div><h1>${esc(lab.title)}</h1>
+   ${lab.scope.length?`<details class="card"><summary><b>What the lab checklist says you must identify</b></summary><ul class="scope" style="padding-left:18px;margin:6px 0 0">${lab.scope.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
+   <div class="seg" id="ltab" style="margin:8px 0 14px">${tabs.map(([k,l])=>`<button data-v="${k}" class="${labTab===k?'on':''}">${esc(l)}</button>`).join('')}</div>${body}`}
+  const miss=allStations().filter(o=>S.os[o.id]>0).length+EX().ospe.filter(o=>S.os[o.id]>0).length,notes=ospeNotes(),pool=mockPool();
+  h+=`<div class="card" style="margin-top:12px"><b>Real past stations</b><p class="muted" style="margin:4px 0 0">${uniq(allStations()).length} stations from Batches 2/6 to 13/9, with the original photos. 60 seconds each, then check and mark yourself.</p></div>
+  <h2>Mock OSPE</h2><div class="chips"><button class="chip${exLab==='all'?' on':''}" data-lab="all">All labs</button>${EX().labs.filter(l=>l.stations.length).map(l=>`<button class="chip${exLab===l.id?' on':''}" data-lab="${l.id}">Lab ${l.id}</button>`).join('')}</div>
+  <button class="btn pri full" id="ogo"><i class="ti ti-clock" aria-hidden="true"></i>Start · ${Math.min(12,pool.length)} stations, 60 s each</button>
+  ${miss?`<button class="btn full" id="omiss" style="margin-top:8px">Retry missed · ${miss}</button>`:''}
+  <h2>Labs</h2><div class="list">${EX().labs.map(l=>`<button class="li" data-ol="${l.id}"><span class="num">${/^\d$/.test(l.id)?'Lab '+l.id:''}</span><span class="t">${esc(l.title)}<br><span class="muted" style="font-size:12.5px">${[l.stations.length?l.stations.length+' past stations':'',l.guide.length?'photo guide':'',qfFor(l.id).length?qfFor(l.id).length+' quick-fire':''].filter(Boolean).join(' · ')}</span></span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`).join('')}</div>
+  ${notes.length?`<h2>Doctors said: this comes in the OSPE</h2><div class="dn">${notes.map(n=>`<div class="n"><span class="nk nk-ospe">${esc(n.id)}</span><span>${esc(n.t)} <span class="who">— ${esc(n.who)}</span></span></div>`).join('')}</div>`:''}`;return h}
  if(exSeg==='osce'){
   if(sub&&sub.startsWith('osce:')){const o=EX().osce.find(x=>x.id===sub.slice(5)),done=S.oc[o.id]||[];
    return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>OSCE</button><div class="muted">${esc(o.kind)} station · ${esc(o.src)}</div><h1>${esc(o.title)}</h1>
@@ -398,16 +427,21 @@ function vExams(){
   <p class="muted">The CRE tab also has a full case for each PBL.</p>`;return h}
  return h}
 function bankCases(){return Object.values(Q).filter(q=>q.kind==='tb'&&/\b\d{1,2}[- ]?(year|yr)s?[- ]old\b/i.test(q.stem)&&!(q.batches||[]).includes('Lecture quiz')).sort((a,b)=>b.rep-a.rep)}
-function startOspe(list,title){if(!list.length){toast('No stations');return}orun={title,list,i:0,shown:false,t:60,res:[]};render();tick()}
-function tick(){clearInterval(otimer);otimer=setInterval(()=>{if(!orun||orun.end||orun.shown){clearInterval(otimer);return}orun.t--;const t=$('#otm');if(t){t.textContent='0:'+pad(Math.max(0,orun.t));t.classList.toggle('low',orun.t<=10)}if(orun.t<=0){orun.shown=true;clearInterval(otimer);render()}},1000)}
+function ospeNotes(){const out=[];for(const [id,l] of Object.entries(D.lectures))(l.notes||[]).forEach(n=>{if(n.k==='ospe')out.push({id,...n})});return out}
+const uniq=arr=>{const seen=new Set();return arr.filter(s=>{const k=s.batch+'|'+s.qs.map(q=>q.q).join('|');if(seen.has(k))return false;seen.add(k);return true})};
+function mockPool(){return uniq(EX().labs.filter(l=>exLab==='all'||l.id===exLab).reduce((a,l)=>a.concat(l.stations),[]))}
+const itemId=x=>x.id;
+function startOspe(list,title){if(!list.length){toast('Nothing to run here');return}orun={title,list,i:0,shown:false,t:60,res:[]};render();window.scrollTo(0,0);tick()}
+function tick(){clearInterval(otimer);otimer=setInterval(()=>{if(!orun||orun.end||orun.shown){clearInterval(otimer);return}orun.t--;const t=$('#otm');if(t){t.textContent=Math.floor(Math.max(0,orun.t)/60)+':'+pad(Math.max(0,orun.t)%60);t.classList.toggle('low',orun.t<=10)}if(orun.t<=0){orun.shown=true;clearInterval(otimer);render()}},1000)}
+const isSt=x=>!!x.qs;
 function drawOrun(){const z=orun;if(z.end){const ok=z.res.filter(Boolean).length;return`<div class="card" style="text-align:center;padding:28px 16px"><div class="muted">${esc(z.title)}</div><div style="font-size:48px;font-weight:600;margin:6px 0">${ok}/${z.list.length}</div><div class="muted">Missed stations are saved under “Retry missed”.</div></div>
-  ${z.list.filter((o,i)=>!z.res[i]).map(o=>`<div class="station"><div class="p">${esc(o.q)}</div><div class="ans"><b>${esc(o.a)}</b></div></div>`).join('')}<button class="btn pri full" id="oend">Done</button>`}
+  ${z.list.filter((o,i)=>!z.res[i]).map(o=>isSt(o)?stationHTML(o,'all'):qfHTML(o,true)).join('')}<button class="btn pri full" id="oend">Done</button>`}
  const o=z.list[z.i];
- return`<button class="back" id="ox"><i class="ti ti-x" aria-hidden="true"></i>End</button><div class="qhead"><span class="muted">${esc(z.title)} · Station ${z.i+1} of ${z.list.length}</span><span class="tag t-acc">${esc(labName(o.lab).split(' ').slice(0,2).join(' '))}</span></div>
+ return`<button class="back" id="ox"><i class="ti ti-x" aria-hidden="true"></i>End</button><div class="qhead"><span class="muted">${esc(z.title)} · ${z.i+1} of ${z.list.length}</span>${isSt(o)?`<span class="tag t-acc">Lab ${o.id.match(/L(\d)/)[1]}</span>`:''}</div>
  <div class="prog"><i style="width:${100*z.i/z.list.length}%"></i></div>
- ${z.shown?'':`<div class="timer${z.t<=10?' low':''}" id="otm">0:${pad(z.t)}</div>`}
- <div class="station">${fig(o)}<div class="p">${esc(o.q)}</div>${z.shown?`<div class="ans"><b>${esc(o.a)}</b>${o.tip?`<div class="tp">${esc(o.tip)}</div>`:''}</div>`:''}</div>
- ${z.shown?`<div class="row" style="gap:8px"><button class="btn" id="omx" style="flex:1"><i class="ti ti-x" aria-hidden="true"></i>Missed</button><button class="btn pri" id="ook" style="flex:1"><i class="ti ti-check" aria-hidden="true"></i>Got it</button></div>`:`<button class="btn pri full" id="osh">Show answer</button>`}`}
+ ${z.shown?'':`<div class="timer${z.t<=10?' low':''}" id="otm">${Math.floor(z.t/60)}:${pad(z.t%60)}</div>`}
+ ${isSt(o)?stationHTML(o,z.shown?'all':'none'):qfHTML(o,z.shown)}
+ ${z.shown?`<div class="row" style="gap:8px"><button class="btn" id="omx" style="flex:1"><i class="ti ti-x" aria-hidden="true"></i>Missed</button><button class="btn pri" id="ook" style="flex:1"><i class="ti ti-check" aria-hidden="true"></i>Got it</button></div>`:`<button class="btn pri full" id="osh">Show answers</button>`}`}
 function bindExams(){
  if(orun){const z=orun;
   if(z.end){$('#oend').onclick=()=>{orun=null;render()};return}
@@ -418,12 +452,14 @@ function bindExams(){
   const a=$('#ook'),b=$('#omx');if(a)a.onclick=()=>mark(true);if(b)b.onclick=()=>mark(false);return}
  const bk=$('#bk');if(bk)bk.onclick=()=>go('exams');
  const sg=$('#exs');if(sg)sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{exSeg=b.dataset.v;sub=null;render()});
+ const lt=$('#ltab');if(lt)lt.querySelectorAll('button').forEach(b=>b.onclick=()=>{labTab=b.dataset.v;render()});
  document.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{exLab=b.dataset.lab;render()});
- document.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>go('exams','lab:'+b.dataset.ol));
- document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const a=$('#a'+b.dataset.rv);a.hidden=!a.hidden;b.textContent=a.hidden?'Show answer':'Hide answer'});
- const og=$('#ogo');if(og)og.onclick=()=>startOspe(shuffle(ospeList().slice()).slice(0,15),'Mock OSPE');
- const om=$('#omiss');if(om)om.onclick=()=>startOspe(shuffle(EX().ospe.filter(o=>S.os[o.id]>0)),'Missed stations');
- const ol=$('#olab');if(ol)ol.onclick=()=>{const id=sub.slice(4);startOspe(shuffle(EX().ospe.filter(o=>o.lab===id)),labName(id))};
+ document.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{labTab='st';go('exams','lab:'+b.dataset.ol)});
+ document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const a=document.getElementById('a'+b.dataset.rv);a.hidden=!a.hidden;b.textContent=a.hidden?'Show answer':'Hide answer'});
+ const og=$('#ogo');if(og)og.onclick=()=>startOspe(shuffle(mockPool().slice()).slice(0,12),'Mock OSPE');
+ const om=$('#omiss');if(om)om.onclick=()=>startOspe(shuffle(allStations().concat(EX().ospe).filter(o=>S.os[o.id]>0)),'Missed stations');
+ const ol=$('#olab');if(ol)ol.onclick=()=>{const l=labOf(sub.slice(4));startOspe(shuffle(l.stations.slice()),'Lab '+l.id+' stations')};
+ const oq=$('#oqf');if(oq)oq.onclick=()=>{const l=labOf(sub.slice(4));startOspe(shuffle(qfFor(l.id)),l.title+' · quick-fire')};
  document.querySelectorAll('[data-os]').forEach(b=>b.onclick=()=>go('exams','osce:'+b.dataset.os));
  document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const id=sub.slice(5),i=+b.dataset.ck,d=S.oc[id]=S.oc[id]||[];const k=d.indexOf(i);k<0?d.push(i):d.splice(k,1);save();render()});
  const ckr=$('#ckr');if(ckr)ckr.onclick=()=>{S.oc[sub.slice(5)]=[];save();render()};
@@ -442,7 +478,7 @@ function render(){drawTabs();$('.tabs').style.display=mode==='all'&&!quiz?'none'
  else if(view==='lectures'){v.innerHTML=vLectures();if(sub)$('#bk').onclick=()=>go('lectures');bindLecture()}
  else if(view==='bank'||view==='practice'){v.innerHTML=vPool(view);bindPool(view)}
  else if(view==='weak'){v.innerHTML=vWeak();bindWeak()}
- else if(view==='exams'){v.innerHTML=vExams();bindExams()}
+ else if(view==='exams'){v.innerHTML=vExams();bindExams();hydrate()}
  else if(view==='settings'){v.innerHTML=vSettings();bindSettings()}}
 
 
@@ -471,7 +507,7 @@ async function decrypt(b64,kb64){const raw=Uint8Array.from(atob(b64.trim()),c=>c
  const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12));return JSON.parse(new TextDecoder().decode(pt))}
 async function enter(u){gate('<div class="empty">Loading your dose…</div>');
  try{const [kd,pd,enc]=await Promise.all([db.collection('config').doc('key').get(),db.collection('progress').doc(u.uid).get(),fetch('data.enc?v='+Date.now()).then(r=>r.text())]);
-  D=await decrypt(enc,kd.data().k);
+  KEYB=kd.data().k;D=await decrypt(enc,KEYB);
   const local=lsGet('dose.p.'+u.uid),lo=local?norm(JSON.parse(local)):null,ro=pd.exists?norm(JSON.parse(pd.data().s)):null;
   S=lo&&ro?(lo.at>ro.at?lo:ro):(lo||ro||fresh());if(!lo&&!ro&&D.exam)S.exam=D.exam;UID=u.uid;applyTheme();
  }catch(e){gate('<div class="empty">Couldn’t load the content. Check your connection and refresh.</div>');return}
