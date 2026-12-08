@@ -130,9 +130,10 @@ h2{font-size:17px;margin:22px 0 10px;font-weight:600}
 
 <style>
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
-.tabs nav{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-.tab{border:0;background:none;padding:8px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--mut);min-height:56px}
+.tabs nav{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.tab{border:0;background:none;padding:8px 1px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;white-space:nowrap;color:var(--mut);min-height:56px}
 .tab i{font-size:22px}
+@media (max-width:380px){.tab{font-size:10px}}
 .tab.on{color:var(--acc);font-weight:500}
 </style>
 <div class="tabs"><nav id="tabs"></nav></div>
@@ -148,6 +149,22 @@ h2{font-size:17px;margin:22px 0 10px;font-weight:600}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+.case{background:var(--accbg);border-radius:12px;padding:12px 14px;margin:8px 0 4px;font-size:15px;line-height:1.6}.case b{display:block;font-size:12px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.station{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.station .p{font-weight:500;font-size:16px;line-height:1.5}
+.station .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.station .ans b{color:var(--grn)}
+.station .tp{font-size:13.5px;color:var(--keyink);background:var(--key);border-radius:8px;padding:6px 10px;margin-top:8px}
+.ospefig{position:relative;border-radius:12px;overflow:hidden;background:#000;margin:8px 0}.ospefig img{display:block;width:100%}
+.pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#ffd400;color:#000;font-weight:700;font-size:13px;display:grid;place-items:center;border:2px solid #000;box-shadow:0 0 0 2px #ffd400}
+.timer{font-size:44px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
+.timer.low{color:var(--red)}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font-size:14.5px}
+.ck:first-of-type{border-top:0}.ck i{font-size:22px;color:var(--mut);flex:none}.ck.on i{color:var(--grn)}
+.ck b{display:block;font-size:15px;margin-bottom:2px}
+.scope li{margin:3px 0;font-size:14.5px}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -160,10 +177,10 @@ const daysTo=s=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d
 const FB={apiKey:"AIzaSyBWy-HwcEYYxx54uGDeN1MVMc6pneowYds",authDomain:"dose-a70d8.firebaseapp.com",projectId:"dose-a70d8",storageBucket:"dose-a70d8.firebasestorage.app",messagingSenderId:"618750575798",appId:"1:618750575798:web:5235174aca835887a41217"};
 firebase.initializeApp(FB);const auth=firebase.auth(),db=firebase.firestore();
 let UID=null,saveT=null;
-const fresh=()=>({theme:lsGet('dose.theme')||'light',exam:'2027-01-03',studied:{},q:{},days:[],at:0});
+const fresh=()=>({theme:lsGet('dose.theme')||'light',exam:'2027-01-03',studied:{},q:{},days:[],os:{},oc:{},at:0});
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function norm(o){o=Object.assign(fresh(),o||{});o.studied=o.studied||{};o.q=o.q||{};o.days=o.days||[];return o}
+function norm(o){o=Object.assign(fresh(),o||{});o.studied=o.studied||{};o.q=o.q||{};o.days=o.days||[];o.os=o.os||{};o.oc=o.oc||{};return o}
 function save(){S.at=Date.now();lsSet('dose.theme',S.theme);if(!UID)return;lsSet('dose.p.'+UID,JSON.stringify(S));clearTimeout(saveT);saveT=setTimeout(push,1500)}
 function push(){if(!UID)return;db.collection('progress').doc(UID).set({s:JSON.stringify(S),at:S.at}).catch(()=>{})}
 window.addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);push()}});
@@ -176,7 +193,7 @@ function applyTheme(){document.documentElement.dataset.theme=S.theme;$('#themeBt
 $('#themeBtn').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';save();applyTheme()};
 $('#setBtn').onclick=()=>{if(D)go('settings')};
 
-const TABS=[['home','Home','ti-home'],['summary','Summary','ti-file-text'],['lectures','Lectures','ti-books'],['bank','Test Bank','ti-list-check'],['practice','Practice','ti-target-arrow'],['weak','Weakness','ti-alert-triangle']];
+const TABS=[['home','Home','ti-home'],['summary','Summary','ti-file-text'],['lectures','Lectures','ti-books'],['bank','Test Bank','ti-list-check'],['practice','Practice','ti-target-arrow'],['exams','Exams','ti-stethoscope'],['weak','Weakness','ti-alert-triangle']];
 function drawTabs(){$('#tabs').innerHTML=TABS.map(([k,l,i])=>`<button class="tab${view===k?' on':''}" data-t="${k}"><i class="ti ${i}" aria-hidden="true"></i>${l}</button>`).join('');
  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.t))}
 function drawBlocks(){$('#blocks').innerHTML=`<button class="blk${mode==='all'?' on':''}" id="allb"><i class="ti ti-layers-intersect" aria-hidden="true"></i>All blocks</button>`+D.blocks.map(b=>`<button class="blk${b.locked?' lock':''}${b.id==='msk'&&mode!=='all'?' on':''}" data-b="${b.id}" ${b.locked?'aria-disabled="true"':''}>${b.locked?'<i class="ti ti-lock" aria-hidden="true"></i>':''}${esc(b.name)}</button>`).join('');
@@ -185,7 +202,7 @@ function drawBlocks(){$('#blocks').innerHTML=`<button class="blk${mode==='all'?'
  const m=document.querySelector('[data-b=msk]');if(m)m.onclick=()=>{mode='block';drawBlocks();go('home')}}
 function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
 
-function go(v,s=null){if(mode==='all'){mode='block';drawBlocks()}view=v;sub=s;quiz=null;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
+function go(v,s=null){if(orun){orun=null;clearInterval(otimer)}if(mode==='all'){mode='block';drawBlocks()}view=v;sub=s;quiz=null;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)||h==='settings')go(h)});
 
 const L=id=>D.lectures[id];
@@ -212,7 +229,7 @@ function drawQuiz(){const z=quiz,q=z.list[z.i],lec=L(q.lec);
  <div class="qhead"><span class="muted">${esc(z.title)} · ${z.i+1} of ${z.list.length}</span><span class="tag t-acc">${esc(q.lec)}</span></div>
  <div class="prog"><i style="width:${100*(z.i)/z.list.length}%"></i></div>
  <div class="row" style="flex-wrap:wrap;gap:6px">${repTag(q)}${q.batches?`<span class="muted" style="font-size:12px">${esc(q.batches.join(', '))}</span>`:''}</div>
- <div class="stem">${esc(q.stem)}</div>`;
+ ${q.case?`<div class="case"><b>Case</b>${esc(q.case)}</div>`:''}<div class="stem">${esc(q.stem)}</div>`;
  q.opts.forEach((o,k)=>{let c='';if(done){c=k===q.ans?' ok':k===z.picked?' no':' dim'}
   h+=`<button class="opt${c}" data-k="${k}" ${done?'disabled':''}><span class="l">${'ABCD'[k]}</span><span>${esc(o)}</span></button>`});
  if(done){const ok=z.picked===q.ans;
@@ -246,7 +263,7 @@ const yTag=y=>`<span class="tag t-${y}">${y==='high'?'High yield':y==='med'?'Med
 function lecList(target){return`<div class="list">${D.index.map(x=>`<button class="li${x.ready?'':' off'}" data-o="${x.id}"><span class="num">${esc(x.id)}</span><span class="t">${esc(x.title)}${x.n?` <span class="muted" style="font-size:12px">· ${x.n} Q</span>`:''}${L(x.id)&&L(x.id).notes&&L(x.id).notes.length?' <span title="Doctor notes" style="color:var(--keyink)">★</span>':''}${S.studied[x.id]&&target==='lectures'?' <i class="ti ti-circle-check" style="color:var(--grn)" aria-label="studied"></i>':''}</span>${x.ready?yTag(x.yld):'<span class="tag t-low">Soon</span>'}</button>`).join('')}</div>`}
 function bindLecList(v){document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(L(b.dataset.o))go(v,b.dataset.o);else toast('Coming soon')})}
 
-const NK={imp:'★ Doctor stressed',exam:'🎯 Exam alert',ospe:'🔬 OSPE',skip:'⛔ Skipped',tip:'💡 Tip'};
+const NK={imp:'★ Doctor stressed',exam:'🎯 Exam alert',ospe:'🔬 OSPE',skip:'⛔ Doctor skipped — check quickly',tip:'💡 Tip'};
 function notesBox(l){if(!l.notes||!l.notes.length)return'';return`<div class="dn"><b class="t">Doctor's notes</b>${l.notes.map(n=>`<div class="n"><span class="nk nk-${n.k}">${NK[n.k]||'Note'}</span><span>${esc(n.t)} <span class="who">— ${esc(n.who)}</span></span></div>`).join('')}</div>`}
 function vSummary(){if(!sub)return`<h1>Summary</h1><p class="muted">Each lecture on one page.</p>`+lecList('summary');
  const l=L(sub);if(!l.summary.length)return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>All lectures</button><h1>${esc(l.title)}</h1>${notesBox(l)}<div class="card empty">The one-page summary for this lecture is coming soon. Its test bank and practice questions are ready.</div>`;return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>All lectures</button><div class="muted">${esc(sub)} · ${esc(l.subject)}</div><h1>${esc(l.title)}</h1>
@@ -334,6 +351,89 @@ function bindSettings(){$('#bk2').onclick=()=>go('home');$('#so').onclick=()=>{p
  let armed=false;$('#rs').onclick=e=>{if(!armed){armed=true;e.target.textContent='Tap again to reset';return}S=Object.assign(fresh(),{theme:S.theme,exam:S.exam});save();push();toast('Progress reset');render()};
  $('#ip').onclick=()=>{try{const o=JSON.parse($('#im').value);if(!o||typeof o.q!=='object')throw 0;S=norm(o);save();push();applyTheme();toast('Restored');render()}catch(e){$('#ie').textContent='That doesn’t look like a progress copy.'}}}
 
+/* ---------- Exams: OSPE · OSCE · CRE · PBL ---------- */
+let exSeg='ospe',exLab='all',orun=null,otimer=null;
+const EX=()=>D.exams;
+function ospeList(){return EX().ospe.filter(o=>exLab==='all'||o.lab===exLab)}
+function labName(id){const l=EX().labs.find(x=>x.id===id);return l?l.title:id}
+function fig(o){return o.img?`<div class="ospefig"><img src="${esc(o.img)}" alt="OSPE specimen">${(o.pins||[]).map((p,i)=>`<span class="pin" style="left:${p.x}%;top:${p.y}%">${p.n||i+1}</span>`).join('')}</div>`:''}
+function ospeNotes(){const out=[];for(const [id,l] of Object.entries(D.lectures))(l.notes||[]).forEach(n=>{if(n.k==='ospe')out.push({id,...n})});return out}
+function vExams(){
+ if(orun)return drawOrun();
+ const segs=[['ospe','OSPE'],['osce','OSCE'],['cre','CRE'],['pbl','PBL']];
+ let h=`<h1>Exams</h1><p class="muted">Practical and case stations for the MSK final.</p><div class="seg" id="exs" style="margin:10px 0 4px">${segs.map(([k,l])=>`<button data-v="${k}" class="${exSeg===k?'on':''}">${l}</button>`).join('')}</div>`;
+ if(exSeg==='ospe'){
+  if(sub&&sub.startsWith('lab:')){const lab=EX().labs.find(x=>x.id===sub.slice(4)),st=EX().ospe.filter(o=>o.lab===lab.id);
+   return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>OSPE</button><div class="muted">${esc(lab.who)}</div><h1>${esc(lab.title)}</h1>
+   <div class="card"><b>What the lab checklist says you must identify</b><ul class="scope" style="padding-left:18px;margin:6px 0 0">${lab.scope.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+   <button class="btn pri full" id="olab" style="margin:4px 0 14px"><i class="ti ti-clock" aria-hidden="true"></i>Timed run · ${st.length} stations</button>
+   <h2>Stations · tap to reveal</h2>${st.map(o=>`<div class="station">${fig(o)}<div class="p">${esc(o.q)}</div><div class="ans" hidden id="a${o.id}"><b>${esc(o.a)}</b>${o.tip?`<div class="tp">${esc(o.tip)}</div>`:''}</div><button class="btn" style="margin-top:10px" data-rv="${o.id}">Show answer</button>${S.os[o.id]?`<span class="tag ${S.os[o.id]>0?'t-high':'t-grn'}" style="margin-left:8px">${S.os[o.id]>0?'Missed last time':'Got it'}</span>`:''}</div>`).join('')}`}
+  const miss=EX().ospe.filter(o=>S.os[o.id]>0),notes=ospeNotes();
+  h+=`<div class="card" style="margin-top:12px"><b>How it runs</b><p class="muted" style="margin:4px 0 0">Each station gives you a specimen or slide with a pin and one question. Here you get 60 seconds per station, answer in your head or on paper, then check and mark yourself.</p></div>
+  <h2>Mock OSPE</h2><div class="chips">${[['all','All labs']].concat(EX().labs.map(l=>[l.id,{vc:'Vertebral column',bj:'Bones & joints',mu:'Muscles',vn:'Vessels & nerves',hi:'Histology',pc:'Physio & computer'}[l.id]||l.title])).map(([k,l])=>`<button class="chip${exLab===k?' on':''}" data-lab="${k}">${esc(l)}</button>`).join('')}</div>
+  <button class="btn pri full" id="ogo"><i class="ti ti-clock" aria-hidden="true"></i>Start · ${Math.min(15,ospeList().length)} stations, 60 s each</button>
+  ${miss.length?`<button class="btn full" id="omiss" style="margin-top:8px">Retry missed stations · ${miss.length}</button>`:''}
+  <h2>Labs</h2><div class="list">${EX().labs.map(l=>{const n=EX().ospe.filter(o=>o.lab===l.id).length;return`<button class="li" data-ol="${l.id}"><span class="t">${esc(l.title)}<br><span class="muted" style="font-size:12.5px">${esc(l.who)}</span></span><span class="tag t-acc">${n}</span></button>`}).join('')}</div>
+  ${notes.length?`<h2>Doctors said: this comes in the OSPE</h2><div class="dn">${notes.map(n=>`<div class="n"><span class="nk nk-ospe">${esc(n.id)}</span><span>${esc(n.t)} <span class="who">— ${esc(n.who)}</span></span></div>`).join('')}</div>`:''}
+  <p class="muted">Specimen photos with pins are added lab by lab. Until then each station is described the way it is asked.</p>`;return h}
+ if(exSeg==='osce'){
+  if(sub&&sub.startsWith('osce:')){const o=EX().osce.find(x=>x.id===sub.slice(5)),done=S.oc[o.id]||[];
+   return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>OSCE</button><div class="muted">${esc(o.kind)} station · ${esc(o.src)}</div><h1>${esc(o.title)}</h1>
+   <p class="muted">Say it out loud as if the examiner is watching, then tick each step you did.</p>
+   <div class="card">${o.steps.map((s,i)=>`<button class="ck${done.includes(i)?' on':''}" data-ck="${i}"><i class="ti ti-${done.includes(i)?'circle-check-filled':'circle'}" aria-hidden="true"></i><span><b>${esc(s[0])}</b>${esc(s[1])}</span></button>`).join('')}</div>
+   <div class="row" style="gap:8px"><span class="tag ${done.length===o.steps.length?'t-grn':'t-acc'}">${done.length}/${o.steps.length} steps</span><span class="sp"></span><button class="btn" id="ckr">Clear</button></div>
+   <div class="key"><b>Where marks are lost</b>${o.pitfalls.map(p=>`<div>• ${esc(p)}</div>`).join('')}</div>`}
+  h+=`<h2>Examination</h2><div class="list">${EX().osce.filter(o=>o.kind==='Exam').map(row).join('')}</div><h2>History</h2><div class="list">${EX().osce.filter(o=>o.kind==='History').map(row).join('')}</div>
+  <p class="muted">From the previous batches' OSCE checklists and the B8/B4 final OSCE stations.</p>`;return h;
+  function row(o){const d=(S.oc[o.id]||[]).length;return`<button class="li" data-os="${o.id}"><span class="t">${esc(o.title)}</span><span class="tag ${d===o.steps.length?'t-grn':'t-low'}">${d}/${o.steps.length}</span></button>`}}
+ if(exSeg==='cre'){const cs=EX().cre.slice().sort((a,b)=>b.rep-a.rep),bank=bankCases();
+  h+=`<div class="card" style="margin-top:12px"><b>Clinical reasoning cases</b><p class="muted" style="margin:4px 0 0">One case, several questions that follow it. Cases that came in past exams often come back almost word for word.</p></div>
+  <div class="row" style="gap:8px"><button class="btn pri" id="cra" style="flex:1">All cases mixed</button><button class="btn" id="crb" style="flex:1">Bank cases · ${bank.length}</button></div>
+  <h2>Cases</h2><div class="list">${cs.map(c=>`<button class="li" data-cr="${c.id}"><span class="t">${esc(c.title)}<br><span class="muted" style="font-size:12.5px">${esc(c.src)} · ${c.n} Q</span></span>${c.rep>=2?`<span class="tag t-high">★ ${c.rep}×</span>`:''}</button>`).join('')}</div>
+  <p class="muted">Bank cases = every test bank question written as a patient case, most repeated first.</p>`;return h}
+ if(exSeg==='pbl'){const ps=D.index.filter(x=>x.subject==='PBL'),pq=L('PBLQ').practice;
+  h+=`<div class="card" style="margin-top:12px"><b>PBL</b><p class="muted" style="margin:4px 0 0">Each case on one page: objectives, mechanism, investigations, management. Then the PBL-style exam questions.</p></div>
+  <div class="list">${ps.map(x=>`<button class="li" data-pb="${x.id}"><span class="num">${esc(x.id)}</span><span class="t">${esc(x.title)}</span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`).join('')}</div>
+  <button class="btn pri full" id="pbq" style="margin-top:12px">PBL questions · ${pq.length}</button>
+  <p class="muted">The CRE tab also has a full case for each PBL.</p>`;return h}
+ return h}
+function bankCases(){return Object.values(Q).filter(q=>q.kind==='tb'&&/\b\d{1,2}[- ]?(year|yr)s?[- ]old\b/i.test(q.stem)&&!(q.batches||[]).includes('Lecture quiz')).sort((a,b)=>b.rep-a.rep)}
+function startOspe(list,title){if(!list.length){toast('No stations');return}orun={title,list,i:0,shown:false,t:60,res:[]};render();tick()}
+function tick(){clearInterval(otimer);otimer=setInterval(()=>{if(!orun||orun.end||orun.shown){clearInterval(otimer);return}orun.t--;const t=$('#otm');if(t){t.textContent='0:'+pad(Math.max(0,orun.t));t.classList.toggle('low',orun.t<=10)}if(orun.t<=0){orun.shown=true;clearInterval(otimer);render()}},1000)}
+function drawOrun(){const z=orun;if(z.end){const ok=z.res.filter(Boolean).length;return`<div class="card" style="text-align:center;padding:28px 16px"><div class="muted">${esc(z.title)}</div><div style="font-size:48px;font-weight:600;margin:6px 0">${ok}/${z.list.length}</div><div class="muted">Missed stations are saved under “Retry missed”.</div></div>
+  ${z.list.filter((o,i)=>!z.res[i]).map(o=>`<div class="station"><div class="p">${esc(o.q)}</div><div class="ans"><b>${esc(o.a)}</b></div></div>`).join('')}<button class="btn pri full" id="oend">Done</button>`}
+ const o=z.list[z.i];
+ return`<button class="back" id="ox"><i class="ti ti-x" aria-hidden="true"></i>End</button><div class="qhead"><span class="muted">${esc(z.title)} · Station ${z.i+1} of ${z.list.length}</span><span class="tag t-acc">${esc(labName(o.lab).split(' ').slice(0,2).join(' '))}</span></div>
+ <div class="prog"><i style="width:${100*z.i/z.list.length}%"></i></div>
+ ${z.shown?'':`<div class="timer${z.t<=10?' low':''}" id="otm">0:${pad(z.t)}</div>`}
+ <div class="station">${fig(o)}<div class="p">${esc(o.q)}</div>${z.shown?`<div class="ans"><b>${esc(o.a)}</b>${o.tip?`<div class="tp">${esc(o.tip)}</div>`:''}</div>`:''}</div>
+ ${z.shown?`<div class="row" style="gap:8px"><button class="btn" id="omx" style="flex:1"><i class="ti ti-x" aria-hidden="true"></i>Missed</button><button class="btn pri" id="ook" style="flex:1"><i class="ti ti-check" aria-hidden="true"></i>Got it</button></div>`:`<button class="btn pri full" id="osh">Show answer</button>`}`}
+function bindExams(){
+ if(orun){const z=orun;
+  if(z.end){$('#oend').onclick=()=>{orun=null;render()};return}
+  $('#ox').onclick=()=>{orun=null;clearInterval(otimer);render()};
+  const sh=$('#osh');if(sh)sh.onclick=()=>{z.shown=true;clearInterval(otimer);render()};
+  const mark=ok=>{const o=z.list[z.i];z.res[z.i]=ok;S.os[o.id]=ok?0:(S.os[o.id]||0)+1;markDay();save();
+   if(z.i+1<z.list.length){z.i++;z.shown=false;z.t=60;render();window.scrollTo(0,0);tick()}else{z.end=true;render()}};
+  const a=$('#ook'),b=$('#omx');if(a)a.onclick=()=>mark(true);if(b)b.onclick=()=>mark(false);return}
+ const bk=$('#bk');if(bk)bk.onclick=()=>go('exams');
+ const sg=$('#exs');if(sg)sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{exSeg=b.dataset.v;sub=null;render()});
+ document.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{exLab=b.dataset.lab;render()});
+ document.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>go('exams','lab:'+b.dataset.ol));
+ document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const a=$('#a'+b.dataset.rv);a.hidden=!a.hidden;b.textContent=a.hidden?'Show answer':'Hide answer'});
+ const og=$('#ogo');if(og)og.onclick=()=>startOspe(shuffle(ospeList().slice()).slice(0,15),'Mock OSPE');
+ const om=$('#omiss');if(om)om.onclick=()=>startOspe(shuffle(EX().ospe.filter(o=>S.os[o.id]>0)),'Missed stations');
+ const ol=$('#olab');if(ol)ol.onclick=()=>{const id=sub.slice(4);startOspe(shuffle(EX().ospe.filter(o=>o.lab===id)),labName(id))};
+ document.querySelectorAll('[data-os]').forEach(b=>b.onclick=()=>go('exams','osce:'+b.dataset.os));
+ document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const id=sub.slice(5),i=+b.dataset.ck,d=S.oc[id]=S.oc[id]||[];const k=d.indexOf(i);k<0?d.push(i):d.splice(k,1);save();render()});
+ const ckr=$('#ckr');if(ckr)ckr.onclick=()=>{S.oc[sub.slice(5)]=[];save();render()};
+ const cq=id=>L('CRE').practice.filter(q=>q.cid===id);
+ document.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{const c=EX().cre.find(x=>x.id===b.dataset.cr);startQuiz(c.title,cq(c.id),'exams')});
+ const cra=$('#cra');if(cra)cra.onclick=()=>{const cs=shuffle(EX().cre.slice());startQuiz('Clinical cases',[].concat(...cs.map(c=>cq(c.id))),'exams')};
+ const crb=$('#crb');if(crb)crb.onclick=()=>startQuiz('Bank cases',bankCases().slice(0,20),'exams');
+ document.querySelectorAll('[data-pb]').forEach(b=>b.onclick=()=>go('summary',b.dataset.pb));
+ const pq=$('#pbq');if(pq)pq.onclick=()=>startQuiz('PBL questions',shuffle(L('PBLQ').practice.slice()),'exams')}
+
 function render(){drawTabs();$('.tabs').style.display=mode==='all'&&!quiz?'none':'';let h='';const v=$('#view');
  if(quiz){h=quiz.end?drawEnd():drawQuiz();v.innerHTML=h;if(quiz.end)$('#qb').onclick=()=>{const b=quiz.back;quiz=null;if(b==='all')render();else go(b,sub)};else bindQuiz();return}
  if(mode==='all'){v.innerHTML=vAll();bindAll();return}
@@ -342,6 +442,7 @@ function render(){drawTabs();$('.tabs').style.display=mode==='all'&&!quiz?'none'
  else if(view==='lectures'){v.innerHTML=vLectures();if(sub)$('#bk').onclick=()=>go('lectures');bindLecture()}
  else if(view==='bank'||view==='practice'){v.innerHTML=vPool(view);bindPool(view)}
  else if(view==='weak'){v.innerHTML=vWeak();bindWeak()}
+ else if(view==='exams'){v.innerHTML=vExams();bindExams()}
  else if(view==='settings'){v.innerHTML=vSettings();bindSettings()}}
 
 
