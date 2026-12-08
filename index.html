@@ -188,7 +188,7 @@ function go(v,s=null){if(mode==='all'){mode='block';drawBlocks()}view=v;sub=s;qu
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)||h==='settings')go(h)});
 
 const L=id=>D.lectures[id];
-const ready=()=>D.index.filter(x=>x.ready);
+const ready=()=>D.index.filter(x=>x.ready&&L(x.id)&&(L(x.id).tb.length||L(x.id).practice.length));
 const st=id=>S.q[id];
 function acc(arr){let r=0,w=0;arr.forEach(q=>{const s=st(q.id);if(s){r+=s.right;w+=s.wrong}});return r+w?{p:Math.round(100*r/(r+w)),n:r+w}:null}
 function dueList(){return Object.keys(S.q).filter(id=>Q[id]&&S.q[id].due&&S.q[id].due<=today()).sort((a,b)=>(S.q[b].streak===0)-(S.q[a].streak===0)||(Q[b].rep||0)-(Q[a].rep||0))}
@@ -225,8 +225,8 @@ function drawEnd(){const z=quiz,p=Math.round(100*z.score/z.list.length);
  return`<div class="card" style="text-align:center;padding:28px 16px"><div class="muted">${esc(z.title)}</div><div style="font-size:48px;font-weight:600;margin:6px 0">${z.score}/${z.list.length}</div><div class="muted">${p}% · Wrong answers come back tomorrow</div></div><button class="btn pri full" id="qb">Done</button>`}
 
 /* ---------- views ---------- */
-function vHome(){const due=dueList(),dl=daysTo(S.exam),tb=[].concat(...ready().map(x=>L(x.id).tb)),seen=tb.filter(q=>st(q.id)).length,all=Object.values(Q),a=acc(all);
- const todo=D.index.filter(x=>!S.studied[x.id]).sort((x,y)=>({high:0,med:1,low:2}[x.yld]-{high:0,med:1,low:2}[y.yld])||(y.ready-x.ready)).slice(0,3);
+function vHome(){const due=dueList(),dl=daysTo(S.exam),tb=[].concat(...D.index.map(x=>L(x.id).tb)),seen=tb.filter(q=>st(q.id)).length,all=Object.values(Q),a=acc(all);
+ const todo=D.index.filter(x=>!S.studied[x.id]).filter(x=>x.subject!=='PBL'&&x.id!=='other').sort((x,y)=>(y.score||0)-(x.score||0)).slice(0,3);
  const w=weakTypes()[0];
  return`<div class="muted">MSK final · ${esc(S.exam)}</div><h1>${dl>0?dl+' days left':dl===0?'Exam day':'Exam passed'}</h1>
  <div class="dose"><div style="font-size:14px;opacity:.85">Today's dose</div><div class="big">${due.length}</div><div style="font-size:15px;opacity:.9">${due.length===1?'question':'questions'} due for review</div>
@@ -234,7 +234,7 @@ function vHome(){const due=dueList(),dl=daysTo(S.exam),tb=[].concat(...ready().m
  <div class="stats"><div class="stat"><b>${tb.length?Math.round(100*seen/tb.length):0}%</b><span>Test bank done</span></div><div class="stat"><b>${a?a.p+'%':'–'}</b><span>Accuracy</span></div><div class="stat"><b>${streak()}</b><span>Day streak</span></div></div>
  ${w?`<button class="alert" id="wk"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>Weak spot: <b>${esc(w.k)}</b> ${w.p}%</span></button>`:''}
  <h2>Study today</h2><div class="list">${todo.map(x=>`<button class="li${x.ready?'':' off'}" data-l="${x.id}"><span class="num">${esc(x.id)}</span><span class="t">${esc(x.title)}</span>${yTag(x.yld)}</button>`).join('')}</div>
- <p class="muted" style="margin-top:14px">Ordered by how often each lecture appears in past exams. Prototype: 3 lectures are filled in so far.</p>`}
+ <p class="muted" style="margin-top:14px">Ordered by how often each lecture appears in past exams. All midterm lectures have their test bank; summaries and explanations are being added.</p>`}
 function bindHome(){$('#d5').onclick=()=>{let ids=dueList().slice(0,5);let list=ids.map(i=>Q[i]);
   if(list.length<5){const extra=Object.values(Q).filter(q=>q.kind==='tb'&&!st(q.id)).sort((a,b)=>b.rep-a.rep).slice(0,5-list.length);list=list.concat(extra)}
   startQuiz('5-minute review',list,'home')};
@@ -242,28 +242,29 @@ function bindHome(){$('#d5').onclick=()=>{let ids=dueList().slice(0,5);let list=
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const id=b.dataset.l;if(L(id))go('lectures',id);else toast('Coming soon')})}
 const yTag=y=>`<span class="tag t-${y}">${y==='high'?'High yield':y==='med'?'Medium':'Low'}</span>`;
 
-function lecList(target){return`<div class="list">${D.index.map(x=>`<button class="li${x.ready?'':' off'}" data-o="${x.id}"><span class="num">${esc(x.id)}</span><span class="t">${esc(x.title)}${S.studied[x.id]&&target==='lectures'?' <i class="ti ti-circle-check" style="color:var(--grn)" aria-label="studied"></i>':''}</span>${x.ready?yTag(x.yld):'<span class="tag t-low">Soon</span>'}</button>`).join('')}</div>`}
+function lecList(target){return`<div class="list">${D.index.map(x=>`<button class="li${x.ready?'':' off'}" data-o="${x.id}"><span class="num">${esc(x.id)}</span><span class="t">${esc(x.title)}${x.n?` <span class="muted" style="font-size:12px">· ${x.n} Q</span>`:''}${S.studied[x.id]&&target==='lectures'?' <i class="ti ti-circle-check" style="color:var(--grn)" aria-label="studied"></i>':''}</span>${x.ready?yTag(x.yld):'<span class="tag t-low">Soon</span>'}</button>`).join('')}</div>`}
 function bindLecList(v){document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(L(b.dataset.o))go(v,b.dataset.o);else toast('Coming soon')})}
 
 function vSummary(){if(!sub)return`<h1>Summary</h1><p class="muted">Each lecture on one page.</p>`+lecList('summary');
- const l=L(sub);return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>All lectures</button><div class="muted">${esc(sub)} · ${esc(l.subject)}</div><h1>${esc(l.title)}</h1>
- <p class="muted" style="margin:0 0 10px"><i class="ti ti-clock" aria-hidden="true"></i> About ${Math.max(5,Math.round(l.summary.reduce((a,x)=>a+x.b.join(' ').split(' ').length,0)/90))} min read</p><div class="card sum">${l.summary.map((x,i)=>`<div class="sec"><h3><span>${i+1}</span>${esc(x.h)}</h3><div class="arl ar" lang="ar" dir="rtl">${esc(x.ar)}</div><ul>${x.b.map(y=>`<li>${esc(y)}</li>`).join('')}</ul></div>`).join('')}
+ const l=L(sub);if(!l.summary.length)return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>All lectures</button><h1>${esc(l.title)}</h1><div class="card empty">The one-page summary for this lecture is coming soon. Its test bank and practice questions are ready.</div>`;return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>All lectures</button><div class="muted">${esc(sub)} · ${esc(l.subject)}</div><h1>${esc(l.title)}</h1>
+ <p class="muted" style="margin:0 0 10px"><i class="ti ti-clock" aria-hidden="true"></i> About ${Math.max(5,Math.round(l.summary.reduce((a,x)=>a+x.b.join(' ').split(' ').length,0)/90))} min read</p><div class="card sum">${l.summary.map((x,i)=>`<div class="sec"><h3><span>${i+1}</span>${esc(x.h)}</h3>${x.ar?`<div class="arl ar" lang="ar" dir="rtl">${esc(x.ar)}</div>`:''}<ul>${x.b.map(y=>`<li>${esc(y)}</li>`).join('')}</ul></div>`).join('')}
  ${l.key?`<div class="key"><b>Must memorise</b>${l.key.map(k=>`<div>• ${esc(k)}</div>`).join('')}</div>`:''}</div>`}
 
 function vLectures(){if(!sub)return`<h1>Lectures</h1><p class="muted">Slide-by-slide explanation in English and Arabic. ★ marks a point that has appeared in a past exam.</p>`+lecList('lectures');
- const l=L(sub),byC={};l.tb.forEach(q=>(byC[q.concept]=byC[q.concept]||[]).push(q));
- const pts=l.explain.map((p,i)=>{const qs=[].concat(...p.tb.map(c=>byC[c]||[]));const b=[...new Set([].concat(...qs.map(q=>q.batches)))];
-  return`<div class="pt${qs.length?' star':''}"><div class="h"><span>${i+1}. ${esc(p.h)}</span>${qs.length?`<button class="st" data-s="${i}">★ ${b.length} exam${b.length>1?'s':''}</button>`:''}</div><div class="en">${esc(p.en)}</div><div class="ar" lang="ar" dir="rtl">${esc(p.ar)}</div><div id="m${i}" hidden></div></div>`}).join('');
+ const l=L(sub);
+ const pts=l.explain.map((p,i)=>{const qs=(p.q||[]).map(id=>Q[id]).filter(Boolean);const b=[...new Set([].concat(...qs.map(q=>q.repBatches||q.batches)))];
+  return`<div class="pt${qs.length?' star':''}"><div class="h"><span>${i+1}. ${esc(p.h)}</span>${qs.length?`<button class="st" data-s="${i}">★ ${b.length} exam${b.length>1?'s':''}</button>`:''}</div><div class="en">${esc(p.en)}</div>${p.ar?`<div class="ar" lang="ar" dir="rtl">${esc(p.ar)}</div>`:''}<div id="m${i}" hidden></div></div>`}).join('');
+ const noexp=!l.explain.length?`<div class="card"><b>Slide-by-slide explanation is coming soon.</b><p class="muted" style="margin:4px 0 0">Meanwhile use the one-page summary and the test bank for this lecture.</p><button class="btn" id="gs" style="margin-top:8px">Open summary</button></div>`:'';
  return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>All lectures</button><div class="muted">${esc(sub)} · ${esc(l.subject)}</div><h1>${esc(l.title)}</h1>
- ${l.intro?`<div class="intro ar" lang="ar" dir="rtl">${esc(l.intro)}</div>`:''}${pts}
+ ${l.intro?`<div class="intro ar" lang="ar" dir="rtl">${esc(l.intro)}</div>`:''}${pts}${noexp}
  ${l.key?`<div class="key"><b>Must memorise</b>${l.key.map(k=>`<div>• ${esc(k)}</div>`).join('')}</div>`:''}
  <div class="row" style="margin-top:14px;gap:8px"><button class="btn${S.studied[sub]?'':' pri'}" id="ms" style="flex:1">${S.studied[sub]?'<i class="ti ti-check" aria-hidden="true"></i>Studied':'Mark as studied'}</button><button class="btn" id="tl" style="flex:1">Test bank · ${l.tb.length}</button></div>
  <p class="muted">Marking it studied schedules its first review in 3 days.</p>`}
 function bindLecture(){if(!sub){bindLecList('lectures');return}
- const l=L(sub),byC={};l.tb.forEach(q=>(byC[q.concept]=byC[q.concept]||[]).push(q));
+ const l=L(sub);const gs=$('#gs');if(gs)gs.onclick=()=>go('summary',sub);
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.s,box=$('#m'+i);if(!box.hidden){box.hidden=true;return}
-  const qs=[].concat(...l.explain[i].tb.map(c=>byC[c]||[]));
-  box.innerHTML=qs.map(q=>`<div class="mini"><div class="q">${esc(q.stem)}</div><div>Answer: <b>${esc(q.opts[q.ans])}</b></div><div class="muted">${esc(q.batches.join(', '))}</div></div>`).join('');box.hidden=false});
+  const qs=(l.explain[i].q||[]).map(id=>Q[id]).filter(Boolean);
+  box.innerHTML=qs.map(q=>`<div class="mini"><div class="q">${esc(q.stem)}</div><div>Answer: <b>${esc(q.opts[q.ans])}</b></div><div class="muted">${esc((q.repBatches||q.batches).join(', '))}</div></div>`).join('');box.hidden=false});
  $('#ms').onclick=()=>{if(!S.studied[sub]){S.studied[sub]=today();l.tb.slice().sort((a,b)=>b.rep-a.rep).slice(0,5).forEach(q=>{if(!S.q[q.id])S.q[q.id]={box:0,streak:0,right:0,wrong:0,due:addDays(3)}});markDay();save();toast('First review in 3 days')}render()};
  $('#tl').onclick=()=>startQuiz(sub+' test bank',shuffle(l.tb.slice()),'lectures')}
 
@@ -272,7 +273,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 function pool(kind){const p=pick[kind],ids=p.has('all')?ready().map(x=>x.id):[...p];return[].concat(...ids.map(i=>L(i)[kind==='bank'?'tb':'practice']))}
 function vPool(kind){const P=pool(kind);
  return`<h1>${kind==='bank'?'Test Bank':'Practice'}</h1><p class="muted">${kind==='bank'?'Past-exam questions, tagged by lecture and by how often they repeat.':'Extra questions written from the slides, in the style of the doctors’ questions.'}</p>
- <h2>Lectures</h2><div class="chips"><button class="chip${pick[kind].has('all')?' on':''}" data-c="all">All</button>${ready().map(x=>`<button class="chip${pick[kind].has(x.id)?' on':''}" data-c="${x.id}">${esc(x.id)} ${esc(x.title.split(':').pop().trim())}</button>`).join('')}</div>
+ <h2>Lectures</h2><div class="chips"><button class="chip${pick[kind].has('all')?' on':''}" data-c="all">All</button>${ready().map(x=>`<button class="chip${pick[kind].has(x.id)?' on':''}" data-c="${x.id}">${esc(x.id)} ${esc(x.title.split(':').pop().trim().split(' ').slice(0,3).join(' '))}</button>`).join('')}</div>
  ${kind==='bank'?`<h2>Order</h2><div class="seg" id="ord"><button data-v="rep" class="${order.bank==='rep'?'on':''}">Most repeated first</button><button data-v="rand" class="${order.bank==='rand'?'on':''}">Random</button></div>`:''}
  <h2>How many</h2><div class="seg" id="cnt">${[5,10,20].map(n=>`<button data-v="${n}" class="${cnt[kind]===n?'on':''}">${n}</button>`).join('')}<button data-v="999" class="${cnt[kind]===999?'on':''}">All ${P.length}</button></div>
  <button class="btn pri full" id="go" style="margin-top:18px">Start · ${Math.min(cnt[kind],P.length)} questions</button>
@@ -368,7 +369,7 @@ async function enter(u){gate('<div class="empty">Loading your dose…</div>');
  try{const [kd,pd,enc]=await Promise.all([db.collection('config').doc('key').get(),db.collection('progress').doc(u.uid).get(),fetch('data.enc?v='+Date.now()).then(r=>r.text())]);
   D=await decrypt(enc,kd.data().k);
   const local=lsGet('dose.p.'+u.uid),lo=local?norm(JSON.parse(local)):null,ro=pd.exists?norm(JSON.parse(pd.data().s)):null;
-  S=lo&&ro?(lo.at>ro.at?lo:ro):(lo||ro||fresh());UID=u.uid;applyTheme();
+  S=lo&&ro?(lo.at>ro.at?lo:ro):(lo||ro||fresh());if(!lo&&!ro&&D.exam)S.exam=D.exam;UID=u.uid;applyTheme();
  }catch(e){gate('<div class="empty">Couldn’t load the content. Check your connection and refresh.</div>');return}
  for(const [id,l] of Object.entries(D.lectures)){l.tb.forEach(q=>{q.lec=id;q.kind='tb';q.block='msk';Q[q.id]=q});l.practice.forEach(q=>{q.lec=id;q.kind='pr';q.rep=0;q.block='msk';Q[q.id]=q})}
  $('#blocks').style.display='';$('.tabs').style.display='';drawBlocks();const h=location.hash.slice(1);go(TABS.some(t=>t[0]===h)||h==='settings'?h:'home')}
