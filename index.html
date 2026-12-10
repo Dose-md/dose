@@ -179,6 +179,11 @@ details.card summary{cursor:pointer;list-style:none}details.card summary::-webki
 .viewer .vin img{width:100%;max-width:1000px;cursor:zoom-in}.viewer .vin img.big{width:220%;max-width:none;cursor:zoom-out}
 .viewer .vx{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:22px}
 .viewer .vh{color:#bbb;font-size:12.5px;text-align:center;padding:8px}
+.exp2{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;font-size:15.5px;line-height:1.6}
+.exp2 .res{font-weight:600;margin-bottom:8px}.exp2 .res.ok{color:var(--grn)}.exp2 .res.no{color:var(--red)}
+.kcheck{background:var(--ambbg);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}.kcheck b{display:block;margin-bottom:2px}
+.obj{background:var(--accbg);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14.5px}.obj b{display:block;color:var(--acc);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.xo{padding:6px 0;border-top:1px solid var(--line)}.xo:first-child{border-top:0}.xo b{display:inline-block;width:20px;color:var(--mut)}.xo.ok b{color:var(--grn)}
 .case{background:var(--accbg);border-radius:12px;padding:12px 14px;margin:8px 0 4px;font-size:15px;line-height:1.6}.case b{display:block;font-size:12px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
 .station{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
 .station .p{font-weight:500;font-size:16px;line-height:1.5}
@@ -205,7 +210,8 @@ const addDays=(n)=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const daysTo=s=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d);const n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)};
 const FB={apiKey:"AIzaSyBWy-HwcEYYxx54uGDeN1MVMc6pneowYds",authDomain:"dose-a70d8.firebaseapp.com",projectId:"dose-a70d8",storageBucket:"dose-a70d8.firebasestorage.app",messagingSenderId:"618750575798",appId:"1:618750575798:web:5235174aca835887a41217"};
 firebase.initializeApp(FB);const auth=firebase.auth(),db=firebase.firestore();
-let UID=null,saveT=null;
+let UID=null,saveT=null,ADMIN=false,ME={};
+function migrateIds(){if(!D||!D.idmap)return;let ch=0;for(const [o,n] of Object.entries(D.idmap)){const a=S.q[o];if(!a)continue;const b=S.q[n];if(!b)S.q[n]=a;else{b.right=(b.right||0)+(a.right||0);b.wrong=(b.wrong||0)+(a.wrong||0);if((a.last||'')>(b.last||'')){b.due=a.due;b.box=a.box;b.streak=a.streak;b.last=a.last;b.cleared=a.cleared}}delete S.q[o];ch=1}if(ch)save()}
 const fresh=()=>({theme:lsGet('dose.theme')||'light',exam:'2027-01-03',studied:{},q:{},days:[],os:{},oc:{},at:0});
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -222,20 +228,20 @@ function applyTheme(){document.documentElement.dataset.theme=S.theme;$('#themeBt
 $('#themeBtn').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';save();applyTheme()};
 
 
-const TABS=[['home'],['summary'],['lectures'],['bank'],['practice'],['weak'],['ospe'],['osce'],['cre'],['pbl'],['exams']];
+const TABS=[['admin'],['home'],['summary'],['lectures'],['bank'],['practice'],['weak'],['ospe'],['osce'],['cre'],['pbl'],['exams']];
 const MENU=[['Home',[['home','Dashboard','ti-layout-dashboard'],['weak','My Weakness','ti-target']]],
  ['Lectures',[['summary','Summaries','ti-file-text'],['lectures','Explanations','ti-books'],['bank','Test Bank','ti-list-check'],['practice','Practice','ti-pencil']]],
  ['Practical & past exams',[['ospe','OSPE','ti-microscope'],['osce','OSCE','ti-stethoscope'],['cre','Clinical cases (CRE)','ti-clipboard-heart']]],
  ['PBL',[['pbl','PBL cases','ti-users']]]];
-const TITLES=Object.fromEntries(MENU.flatMap(g=>g[1]).map(([k,l])=>[k,l]).concat([['settings','Settings'],['exams','Exams']]));
+const TITLES=Object.fromEntries(MENU.flatMap(g=>g[1]).map(([k,l])=>[k,l]).concat([['settings','Settings'],['exams','Exams'],['admin','Admin']]));
 const curKey=()=>mode==='all'?'all':view==='exams'?exSeg:view;
 function openMenu(o){$('#drawer').classList.toggle('on',o);$('#scrim').classList.toggle('on',o)}
-function drawTabs(){const k=curKey();$('#ptitle').textContent=mode==='all'?'My Patterns':(TITLES[k]||'Dose');
+function drawTabs(){const k=curKey();$('#menuBtn').style.visibility='';$('#ptitle').textContent=mode==='all'?'My Patterns':(TITLES[k]||'Dose');
  $('#drawer').innerHTML=`<div class="dlogo"><i class="ti ti-pill" aria-hidden="true"></i>Dose</div>
  <div class="dblk">${D?D.blocks.map(b=>`<button class="blk${b.locked?' lock':''}${b.id==='msk'&&mode!=='all'?' on':''}" data-b="${b.id}">${b.locked?'<i class="ti ti-lock" aria-hidden="true"></i>':''}${esc(b.name)}</button>`).join(''):''}</div>
  <button class="di${k==='all'?' on':''}" data-m="all"><i class="ti ti-layers-intersect" aria-hidden="true"></i>My Patterns · all blocks</button>
  ${MENU.map(([g,items])=>`<div class="dg">${g}</div>`+items.map(([id,l,ic])=>`<button class="di${k===id?' on':''}" data-m="${id}"><i class="ti ${ic}" aria-hidden="true"></i>${l}</button>`).join('')).join('')}
- <div class="dsep"></div><button class="di${k==='settings'?' on':''}" data-m="settings"><i class="ti ti-settings" aria-hidden="true"></i>Settings</button>`;
+ <div class="dsep"></div><button class="di${k==='settings'?' on':''}" data-m="settings"><i class="ti ti-settings" aria-hidden="true"></i>Settings</button>${ADMIN?`<button class="di${k==='admin'?' on':''}" data-m="admin"><i class="ti ti-shield-lock" aria-hidden="true"></i>Admin</button>`:''}`;
  document.querySelectorAll('#drawer [data-m]').forEach(b=>b.onclick=()=>{openMenu(false);const m=b.dataset.m;if(m==='all'){mode='all';quiz=null;render();window.scrollTo(0,0)}else go(m)});
  document.querySelectorAll('#drawer .blk.lock').forEach(b=>b.onclick=()=>toast('This block opens later'));
  const mk=document.querySelector('#drawer [data-b=msk]');if(mk)mk.onclick=()=>{openMenu(false);go('home')}}
@@ -265,22 +271,36 @@ function answer(q,ok){const s=S.q[q.id]||{box:0,streak:0,right:0,wrong:0};
 
 function startQuiz(title,list,back){if(!list.length){toast('No questions here yet');return}quiz={title,list,i:0,picked:null,score:0,back:back||view};render();window.scrollTo(0,0)}
 
-function repTag(q){if(!q.rep)return'';const c=q.rep>=4?'t-high':q.rep>=2?'t-med':'t-low';return`<span class="tag ${c} rep"><i class="ti ti-repeat" aria-hidden="true"></i>${q.rep>=2?'Repeated in '+q.rep+' exams':'Asked once'}</span>`}
+function repTag(q){if(!q.rep||q.rep<2)return'';return`<span class="tag t-high rep">Repeated ×${q.rep}</span>`}
+function seenTags(q){const b=(q.seen||q.batches||[]);return b.map(x=>`<span class="tag t-low">${esc(x)}</span>`).join('')}
+function expHTML(q,picked){const ok=picked===q.ans,L_='ABCDE';let h=`<div class="exp2"><div class="res ${ok?'ok':'no'}">${ok?'Correct':'Incorrect · the answer is '+L_[q.ans]}</div>`;
+ if(q.kc){const f={wrong:['🔴','Key corrected'],arguable:['🟡','Two defensible answers · both accepted'],debatable:['⚪','Uncertain recall']}[q.kc.flag]||['📖','Key check'];
+  h+=`<div class="kcheck"><b>${f[0]} ${f[1]}</b>${q.kc.file!=null?`<div>File key: ${L_[q.kc.file]} · Slides: ${L_[q.ans]}</div>`:''}${q.kc.note?`<div>${esc(q.kc.note)}</div>`:''}</div>`}
+ if(q.kd&&q.kd.length)h+=`<div class="kcheck"><b>Key differs between batches</b>${q.kd.map(k=>`<div>${esc(k.b)}: ${esc(k.a)}</div>`).join('')}</div>`;
+ if(q.x){if(q.x.obj)h+=`<div class="obj"><b>Take-home</b>${esc(q.x.obj)}</div>`;
+  h+=`<div class="seg xt" style="margin:10px 0 8px"><button data-x="w" class="on">Why</button><button data-x="o">Each option</button><button data-x="s">Source</button></div>
+  <div class="xp" data-p="w">${esc(q.x.why)}</div>
+  <div class="xp" data-p="o" hidden>${(q.x.opts||[]).map((t,k)=>`<div class="xo${k===q.ans?' ok':''}"><b>${L_[k]}</b> ${esc(t)}</div>`).join('')}</div>
+  <div class="xp" data-p="s" hidden>${esc(q.x.src||L(q.lec).title)}</div>`}
+ else h+=`<div class="xp">${esc(q.why)}</div>`;
+ if(q.note)h+=`<div class="muted" style="margin-top:8px">Note: ${esc(q.note)}</div>`;
+ return h+'</div>'}
 
 function drawQuiz(){const z=quiz,q=z.list[z.i],lec=L(q.lec);
  const done=z.picked!==null;
  let h=`<button class="back" id="qx"><i class="ti ti-x" aria-hidden="true"></i>End</button>
  <div class="qhead"><span class="muted">${esc(z.title)} · ${z.i+1} of ${z.list.length}</span><span class="tag t-acc">${esc(q.lec)}</span></div>
  <div class="prog"><i style="width:${100*(z.i)/z.list.length}%"></i></div>
- <div class="row" style="flex-wrap:wrap;gap:6px">${repTag(q)}${q.batches?`<span class="muted" style="font-size:12px">${esc(q.batches.join(', '))}</span>`:''}</div>
+ <div class="row" style="flex-wrap:wrap;gap:6px">${repTag(q)}${seenTags(q)}</div>
  ${q.case?`<div class="case"><b>Case</b>${esc(q.case)}</div>`:''}<div class="stem">${esc(q.stem)}</div>`;
  q.opts.forEach((o,k)=>{let c='';if(done){c=k===q.ans?' ok':k===z.picked?' no':' dim'}
-  h+=`<button class="opt${c}" data-k="${k}" ${done?'disabled':''}><span class="l">${'ABCD'[k]}</span><span>${esc(o)}</span></button>`});
+  h+=`<button class="opt${c}" data-k="${k}" ${done?'disabled':''}><span class="l">${'ABCDE'[k]}</span><span>${esc(o)}</span></button>`});
  if(done){const ok=z.picked===q.ans;
-  h+=`<div class="exp"><b class="${ok?'ok':'no'}">${ok?'Correct':'Answer: '+'ABCD'[q.ans]}</b> — ${esc(q.why)}${!ok&&q.wrong?`<div class="muted" style="margin-top:6px">Why not ${'ABCD'[z.picked]}: ${esc(q.wrong[z.picked])}</div>`:''}${q.note?`<div class="muted" style="margin-top:6px">Note: ${esc(q.note)}</div>`:''}<div class="muted" style="margin-top:6px">${esc(lec.title)} · ${esc(q.subject)} · ${esc(q.type)}</div></div>
+  h+=expHTML(q,z.picked)+`
   <button class="btn pri full" id="qn">${z.i+1<z.list.length?'Next':'See result'}</button>`}
  return h}
-function bindQuiz(){$('#qx').onclick=()=>{const b=quiz.back;quiz=null;if(b==='all'){render()}else go(b,sub)};
+function bindQuiz(){document.querySelectorAll('.xt button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.xt button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.xp[data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.x)});
+ $('#qx').onclick=()=>{const b=quiz.back;quiz=null;if(b==='all'){render()}else go(b,sub)};
  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k,q=quiz.list[quiz.i];quiz.picked=k;const ok=k===q.ans;if(ok)quiz.score++;answer(q,ok);render()});
  const n=$('#qn');if(n)n.onclick=()=>{if(quiz.i+1<quiz.list.length){quiz.i++;quiz.picked=null;render();window.scrollTo(0,0)}else{quiz.end=true;render()}}}
 function drawEnd(){const z=quiz,p=Math.round(100*z.score/z.list.length);
@@ -385,11 +405,17 @@ function bindAll(){const f=$('#fx');if(!f)return;f.onclick=()=>{const wt=weakTyp
 function vSettings(){return`<button class="back" id="bk2"><i class="ti ti-chevron-left" aria-hidden="true"></i>Back</button><h1>Settings</h1>
  <div class="card"><label for="ex" class="muted">MSK final exam date</label><input id="ex" type="date" value="${esc(S.exam)}" style="display:block;width:100%;margin-top:6px;min-height:44px;font:inherit;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></div>
  <div class="card"><b>Theme</b><div class="seg" id="th" style="margin-top:8px"><button data-v="light" class="${S.theme==='light'?'on':''}">Light</button><button data-v="dark" class="${S.theme==='dark'?'on':''}">Dark</button></div></div>
- <div class="card"><b>Account</b><p class="muted" style="margin:4px 0 8px">${esc((auth.currentUser&&(auth.currentUser.email||auth.currentUser.displayName))||'')} · Progress syncs across your devices.</p><button class="btn" id="so">Sign out</button></div>
+ <div class="card"><b>Account</b><p class="muted" style="margin:4px 0 8px">${myNick()?'Nickname: <b>'+esc(myNick())+'</b>':esc((auth.currentUser&&(auth.currentUser.email||auth.currentUser.displayName))||'')}</p>
+ ${myNick()?`<details><summary class="link">Change password</summary><input class="field" id="np" type="password" minlength="6" autocomplete="new-password" placeholder="New password (6+)"><button class="btn" id="npb">Save password</button></details>`:`<details><summary class="link">Add a nickname + password to this account</summary><input class="field" id="sn" autocapitalize="off" placeholder="Nickname"><input class="field" id="sp" type="password" minlength="6" autocomplete="new-password" placeholder="Password (6+)"><button class="btn" id="snb">Save</button></details>`}
+ <div class="err" id="ae"></div><button class="btn" id="so" style="margin-top:8px">Sign out</button>${ADMIN?' <button class="btn" id="adm" style="margin-top:8px">Admin</button>':''}</div>
  <div class="card"><b>Add to home screen</b><p class="muted" style="margin:4px 0 0">iPhone/iPad: open in Safari → Share → Add to Home Screen. Android: Chrome menu ⋮ → Install app.</p></div>
  <div class="card"><b>Backup</b><p class="muted" style="margin:4px 0 8px">Copy your progress, or paste a copy to restore it.</p><div class="row"><button class="btn" id="cp" style="flex:1">Copy progress</button><button class="btn" id="rs" style="flex:1">Reset</button></div>
  <textarea id="im" rows="3" placeholder="Paste a progress copy here" style="width:100%;margin-top:8px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px"></textarea><button class="btn full" id="ip" style="margin-top:6px">Restore</button><div id="ie" style="color:var(--red);font-size:13px"></div></div>`}
-function bindSettings(){$('#bk2').onclick=()=>go('home');$('#so').onclick=()=>{push();auth.signOut().then(()=>location.reload())};$('#ex').onchange=e=>{if(e.target.value){S.exam=e.target.value;save()}};
+function myNick(){const u=auth.currentUser;if(!u)return'';const p=(u.providerData||[]).find(x=>x.providerId==='password'&&(x.email||'').endsWith(NICKDOM));return p?p.email.replace(NICKDOM,''):(ME&&ME.nick)||''}
+function bindSettings(){$('#bk2').onclick=()=>go('home');const ad=$('#adm');if(ad)ad.onclick=()=>go('admin');
+ const npb=$('#npb');if(npb)npb.onclick=async()=>{const p=$('#np').value;if(p.length<6){$('#ae').textContent='Use at least 6 characters.';return}try{await auth.currentUser.updatePassword(p);toast('Password changed')}catch(x){$('#ae').textContent=x.code==='auth/requires-recent-login'?'Sign out and in again, then change it.':fbErr(x)}};
+ const snb=$('#snb');if(snb)snb.onclick=async()=>{const n=$('#sn').value.trim(),p=$('#sp').value;if(!nickOk(n)){$('#ae').textContent='Nickname: 3–20 English letters, numbers, _ or .';return}if(p.length<6){$('#ae').textContent='Use at least 6 characters.';return}
+  try{await auth.currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(n.toLowerCase()+NICKDOM,p));await db.collection('members').doc(UID).update({nick:n});ME.nick=n;toast('Saved. You can sign in with '+n);render()}catch(x){$('#ae').textContent=x.code==='auth/email-already-in-use'||x.code==='auth/credential-already-in-use'?'This nickname is taken.':x.code==='auth/provider-already-linked'?'This account already has a password.':x.code==='auth/requires-recent-login'?'Sign out and in again first.':fbErr(x)}};$('#so').onclick=()=>{push();auth.signOut().then(()=>location.reload())};$('#ex').onchange=e=>{if(e.target.value){S.exam=e.target.value;save()}};
  $('#th').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.theme=b.dataset.v;save();applyTheme();render()});
  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Copied')}catch(e){$('#im').value=JSON.stringify(S);toast('Copy it from the box')}};
  let armed=false;$('#rs').onclick=e=>{if(!armed){armed=true;e.target.textContent='Tap again to reset';return}S=Object.assign(fresh(),{theme:S.theme,exam:S.exam});save();push();toast('Progress reset');render()};
@@ -504,6 +530,35 @@ function bindExams(){
  document.querySelectorAll('[data-pb]').forEach(b=>b.onclick=()=>go('summary',b.dataset.pb));
  const pq=$('#pbq');if(pq)pq.onclick=()=>startQuiz('PBL questions',shuffle(L('PBLQ').practice.slice()),'exams')}
 
+/* ---------- Admin (only for uids in /admins) ---------- */
+let AM=null,ASEL=new Set();
+const tsd=t=>t&&t.toDate?t.toDate():t?new Date(t):null;
+const fmtD=d=>d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'–';
+async function loadAdmin(){try{const ms=await db.collection('members').get();const rows=[];
+  await Promise.all(ms.docs.map(async m=>{const d=m.data();let s=null,at=null;try{const p=await db.collection('progress').doc(m.id).get();if(p.exists){s=JSON.parse(p.data().s);at=p.data().at}}catch(x){}
+   let ans=0,r=0,w=0;if(s&&s.q)for(const v of Object.values(s.q)){ans++;r+=v.right||0;w+=v.wrong||0}
+   const last=Math.max(at||0,(tsd(d.last)||0)*1);rows.push({uid:m.id,name:d.nick||d.name||'—',created:tsd(d.at),last:last?new Date(last):null,ans,acc:r+w?Math.round(100*r/(r+w)):null,s})}));
+  AM=rows.sort((a,b)=>(b.last||0)-(a.last||0));ASEL.clear();drawAdmin()}catch(x){$('#view').innerHTML='<div class="empty">Couldn’t load members. Check the admin rules.</div>'}}
+function drawAdmin(){const now=Date.now(),v=$('#view');
+ v.innerHTML=`<h1>Members · ${AM.length}</h1>
+ <div class="chips"><button class="chip" id="s0">0 answered</button><button class="chip" id="s7">Inactive 7+ days</button><button class="chip" id="sc">Clear</button></div>
+ <div class="list">${AM.map(m=>`<label class="li" style="gap:10px"><input type="checkbox" data-u="${m.uid}" ${ASEL.has(m.uid)?'checked':''} style="width:18px;height:18px;flex:none"><span class="t">${esc(m.name)}<br><span class="muted" style="font-size:12.5px">Joined ${fmtD(m.created)} · active ${fmtD(m.last)}</span></span><span style="text-align:right;font-size:13px"><b>${m.ans}</b> answered<br><span class="muted">${m.acc===null?'–':m.acc+'%'}</span></span></label>`).join('')}</div>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="amv">Move progress…</button><button class="btn" id="arm" style="color:var(--red)">Remove selected</button><button class="btn" id="abk">Download backup</button></div>
+ <div class="card" id="mvbox" hidden style="margin-top:10px"><b>Move progress</b><p class="muted" style="margin:4px 0 8px">For a member who forgot their password: they make a new nickname, then you move the old progress to it.</p>
+ <select id="mvf" class="field">${AM.map(m=>`<option value="${m.uid}">From: ${esc(m.name)} (${m.ans})</option>`).join('')}</select><select id="mvt" class="field">${AM.map(m=>`<option value="${m.uid}">To: ${esc(m.name)} (${m.ans})</option>`).join('')}</select><button class="btn pri" id="mvgo">Move</button></div>`;
+ v.querySelectorAll('[data-u]').forEach(c=>c.onchange=()=>{c.checked?ASEL.add(c.dataset.u):ASEL.delete(c.dataset.u)});
+ $('#s0').onclick=()=>{AM.filter(m=>!m.ans).forEach(m=>ASEL.add(m.uid));drawAdmin()};
+ $('#s7').onclick=()=>{AM.filter(m=>!m.last||now-m.last>7*864e5).forEach(m=>ASEL.add(m.uid));drawAdmin()};
+ $('#sc').onclick=()=>{ASEL.clear();drawAdmin()};
+ $('#amv').onclick=()=>{$('#mvbox').hidden=!$('#mvbox').hidden};
+ $('#mvgo').onclick=async()=>{const f=$('#mvf').value,t=$('#mvt').value;if(f===t){toast('Pick two different members');return}const F=AM.find(m=>m.uid===f),T=AM.find(m=>m.uid===t);
+  if(!confirm(`Move ${F.name}'s progress to ${T.name}? ${T.name}'s current progress will be replaced.`))return;
+  try{const p=await db.collection('progress').doc(f).get();if(!p.exists){toast('Nothing to move');return}await db.collection('progress').doc(t).set({s:p.data().s,at:Date.now()});toast('Moved');loadAdmin()}catch(x){toast('Couldn’t move it')}};
+ $('#arm').onclick=async()=>{const sel=AM.filter(m=>ASEL.has(m.uid)&&m.uid!==UID);if(!sel.length){toast('Select members first');return}
+  if(!confirm(`Remove ${sel.length} member(s)? They lose access to Dose. Their saved progress stays in the backup.`))return;
+  for(const m of sel){try{await db.collection('members').doc(m.uid).delete()}catch(x){}}toast('Removed');loadAdmin()};
+ $('#abk').onclick=()=>{const data=AM.map(m=>({name:m.name,uid:m.uid,created:m.created,lastActive:m.last,answered:m.ans,accuracy:m.acc,progress:m.s}));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='dose-members-backup-'+today()+'.json';a.click()}}
+
 function render(){if(['ospe','osce','cre','pbl'].includes(view))exSeg=view;drawTabs();let h='';const v=$('#view');
  if(quiz){h=quiz.end?drawEnd():drawQuiz();v.innerHTML=h;if(quiz.end)$('#qb').onclick=()=>{const b=quiz.back;quiz=null;if(b==='all')render();else go(b,sub)};else bindQuiz();return}
  if(mode==='all'){v.innerHTML=vAll();bindAll();return}
@@ -513,23 +568,42 @@ function render(){if(['ospe','osce','cre','pbl'].includes(view))exSeg=view;drawT
  else if(view==='bank'||view==='practice'){v.innerHTML=vPool(view);bindPool(view)}
  else if(view==='weak'){v.innerHTML=vWeak();bindWeak()}
  else if(['exams','ospe','osce','cre','pbl'].includes(view)){v.innerHTML=vExams();bindExams();hydrate()}
- else if(view==='settings'){v.innerHTML=vSettings();bindSettings()}}
+ else if(view==='settings'){v.innerHTML=vSettings();bindSettings()}
+ else if(view==='admin'){if(ADMIN){v.innerHTML='<div class="empty">Loading members…</div>';loadAdmin()}else go('home')}}
 
 
-function gate(h){$('#view').innerHTML=`<div class="gate">${h}</div>`}
+function gate(h){const pt=$('#ptitle');if(pt)pt.textContent='';const mb=$('#menuBtn');if(mb)mb.style.visibility='hidden';$('#view').innerHTML=`<div class="gate">${h}</div>`}
 const GICON='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 let mode2='in';
-function showSignIn(msg){gate(`<div class="logo" style="font-size:26px;margin-bottom:6px"><i class="ti ti-pill" aria-hidden="true"></i>Dose</div><h1>${mode2==='in'?'Sign in':'Create account'}</h1><p class="muted">Your daily dose of study. Progress syncs across phone, iPad and laptop.</p>
- <button class="gbtn" id="gg">${GICON}Continue with Google</button><div class="or">or with email</div>
- <form id="ef"><label class="muted" for="em">Email</label><input class="field" id="em" type="email" autocomplete="email" required><label class="muted" for="pw">Password</label><input class="field" id="pw" type="password" autocomplete="${mode2==='in'?'current-password':'new-password'}" minlength="6" required>
- <button class="btn pri full" type="submit">${mode2==='in'?'Sign in':'Create account'}</button></form>
+const NICKDOM='@nick.dose-md.app';let creatingNick=false,otherWays=false;
+const nickOk=n=>/^[A-Za-z0-9_.]{3,20}$/.test(n);
+function lockLeft(){const t=+(lsGet('dose.lock')||0);return Math.max(0,Math.ceil((t-Date.now())/1000))}
+function failTry(){const n=+(lsGet('dose.fails')||0)+1;lsSet('dose.fails',n);if(n>=5){lsSet('dose.lock',Date.now()+30000);lsSet('dose.fails',0)}}
+function showSignIn(msg){const up=mode2==='up';gate(`<div class="logo" style="font-size:26px;margin-bottom:6px"><i class="ti ti-pill" aria-hidden="true"></i>Dose</div><h1>${up?'Create a nickname account':'Sign in'}</h1>
+ <form id="nf"><label class="muted" for="nk">Nickname</label><input class="field" id="nk" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="English letters or numbers, 3–20" required>
+ <label class="muted" for="pw">Password</label><input class="field" id="pw" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="6" required>
+ ${up?'<label class="muted" for="cd">Invite code</label><input class="field" id="cd" autocapitalize="off" autocomplete="off" required>':`<label class="row" style="gap:8px;margin:2px 0 10px;font-size:14px;color:var(--sub)"><input type="checkbox" id="rm" checked style="width:18px;height:18px">Remember me on this device</label>`}
+ <button class="btn pri full" type="submit">${up?'Create account':'Sign in'}</button></form>
  <div class="err" id="er">${esc(msg||'')}</div>
- <button class="link" id="sw">${mode2==='in'?'New here? Create an account':'Have an account? Sign in'}</button>${mode2==='in'?' · <button class="link" id="fg">Forgot password</button>':''}`);
- $('#gg').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(p).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(p);else $('#er').textContent=fbErr(e)})};
- $('#sw').onclick=()=>{mode2=mode2==='in'?'up':'in';showSignIn()};
- const fg=$('#fg');if(fg)fg.onclick=()=>{const em=$('#em').value.trim();if(!em){$('#er').textContent='Enter your email first.';return}auth.sendPasswordResetEmail(em).then(()=>{$('#er').textContent='Reset link sent to your email.'}).catch(e=>{$('#er').textContent=fbErr(e)})};
- $('#ef').onsubmit=e=>{e.preventDefault();const em=$('#em').value.trim(),pw=$('#pw').value;$('#er').textContent='';
-  (mode2==='in'?auth.signInWithEmailAndPassword(em,pw):auth.createUserWithEmailAndPassword(em,pw)).catch(e=>{$('#er').textContent=fbErr(e)})}}
+ <button class="link" id="sw">${up?'Have an account? Sign in':'New here? Create a nickname account'}</button>
+ <div style="margin-top:22px"><button class="link" id="ow">${otherWays?'Hide other ways':'Other ways to sign in (Google or email)'}</button></div>
+ ${otherWays?`<div style="margin-top:10px"><button class="gbtn" id="gg">${GICON}Continue with Google</button><div class="or">or with email</div>
+ <form id="ef"><label class="muted" for="em">Email</label><input class="field" id="em" type="email" autocomplete="email" required><label class="muted" for="pw2">Password</label><input class="field" id="pw2" type="password" autocomplete="current-password" minlength="6" required>
+ <button class="btn full" type="submit">Sign in with email</button></form><button class="link" id="fg">Forgot email password</button></div>`:''}`);
+ $('#sw').onclick=()=>{mode2=up?'in':'up';showSignIn()};
+ $('#ow').onclick=()=>{otherWays=!otherWays;showSignIn()};
+ $('#nf').onsubmit=async e=>{e.preventDefault();const er=$('#er');er.textContent='';const w=lockLeft();if(w){er.textContent=`Too many wrong tries. Wait ${w} seconds.`;return}
+  const nk=$('#nk').value.trim(),pw=$('#pw').value;if(!nickOk(nk)){er.textContent='Nickname: 3–20 English letters, numbers, _ or .';return}
+  const em=nk.toLowerCase()+NICKDOM;
+  if(!up){try{await auth.setPersistence($('#rm').checked?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION);await auth.signInWithEmailAndPassword(em,pw);lsSet('dose.fails',0)}catch(x){failTry();er.textContent=x.code==='auth/too-many-requests'?fbErr(x):'Wrong nickname or password.'}return}
+  const code=$('#cd').value.trim().toLowerCase();if(!code){er.textContent='Enter the invite code.';return}
+  creatingNick=true;let cred;
+  try{cred=await auth.createUserWithEmailAndPassword(em,pw)}catch(x){creatingNick=false;er.textContent=x.code==='auth/email-already-in-use'?'This nickname is taken. Pick another one.':fbErr(x);return}
+  try{await db.collection('members').doc(cred.user.uid).set({invite:code,name:nk,nick:nk,at:firebase.firestore.FieldValue.serverTimestamp(),last:firebase.firestore.FieldValue.serverTimestamp()});creatingNick=false;enter(cred.user)}
+  catch(x){try{await cred.user.delete()}catch(y){}creatingNick=false;mode2='up';showSignIn('That invite code isn’t right. Check it with whoever invited you.')}};
+ if(otherWays){$('#gg').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(p).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(p);else $('#er').textContent=fbErr(e)})};
+  $('#fg').onclick=()=>{const em=$('#em').value.trim();if(!em){$('#er').textContent='Enter your email first.';return}auth.sendPasswordResetEmail(em).then(()=>{$('#er').textContent='Reset link sent to your email.'}).catch(e=>{$('#er').textContent=fbErr(e)})};
+  $('#ef').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw2').value).catch(e=>{$('#er').textContent=fbErr(e)})}}}
 function fbErr(e){const m={'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with this email. Create one first.','auth/email-already-in-use':'This email already has an account. Sign in instead.','auth/weak-password':'Use at least 6 characters.','auth/invalid-email':'That email doesn’t look right.','auth/popup-closed-by-user':'Google sign-in was closed.','auth/network-request-failed':'No connection. Try again.','auth/too-many-requests':'Too many tries. Wait a minute and try again.'};return m[e.code]||'Something went wrong. Try again.'}
 function showInvite(u,msg){gate(`<div class="logo" style="font-size:26px;margin-bottom:6px"><i class="ti ti-pill" aria-hidden="true"></i>Dose</div><h1>One more step</h1><p class="muted">Dose is private. Enter the invite code you got from a friend.</p>
  <form id="iv"><label class="muted" for="nm">Your name</label><input class="field" id="nm" autocomplete="given-name" value="${esc(u.displayName||'')}" required><label class="muted" for="cd">Invite code</label><input class="field" id="cd" autocapitalize="off" autocomplete="off" required>
@@ -541,15 +615,16 @@ async function decrypt(b64,kb64){const raw=Uint8Array.from(atob(b64.trim()),c=>c
  const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12));return JSON.parse(new TextDecoder().decode(pt))}
 async function enter(u){gate('<div class="empty">Loading your dose…</div>');setTimeout(()=>{const v=$('#view');if(v&&/Loading your dose/.test(v.textContent))v.innerHTML+='<div class="empty" style="margin-top:8px">Taking longer than usual. Check your internet, then <a href="#" onclick="location.reload();return false">reload</a>.</div>'},15000);
  try{const [kd,pd,enc]=await Promise.all([db.collection('config').doc('key').get(),db.collection('progress').doc(u.uid).get(),fetch('data.enc?v='+Date.now()).then(r=>r.text())]);
-  KEYB=kd.data().k;D=await decrypt(enc,KEYB);
+  KEYB=kd.data().k;D=await decrypt(enc,KEYB);try{ADMIN=(await db.collection('admins').doc(u.uid).get()).exists}catch(x){ADMIN=false}
+  try{const md=await db.collection('members').doc(u.uid).get();ME=md.exists?md.data():{};if(!lsGet('dose.last.'+u.uid)||lsGet('dose.last.'+u.uid)!==new Date().toDateString()){db.collection('members').doc(u.uid).update({last:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});lsSet('dose.last.'+u.uid,new Date().toDateString())}}catch(x){ME={}}
   const local=lsGet('dose.p.'+u.uid),lo=local?norm(JSON.parse(local)):null,ro=pd.exists?norm(JSON.parse(pd.data().s)):null;
-  S=lo&&ro?(lo.at>ro.at?lo:ro):(lo||ro||fresh());if(!lo&&!ro&&D.exam)S.exam=D.exam;UID=u.uid;applyTheme();
+  S=lo&&ro?(lo.at>ro.at?lo:ro):(lo||ro||fresh());migrateIds();if(!lo&&!ro&&D.exam)S.exam=D.exam;UID=u.uid;applyTheme();
  }catch(e){gate('<div class="empty">Couldn’t load the content. Check your connection and refresh.</div>');return}
  for(const [id,l] of Object.entries(D.lectures)){l.tb.forEach(q=>{q.lec=id;q.kind='tb';q.block='msk';Q[q.id]=q});l.practice.forEach(q=>{q.lec=id;q.kind='pr';q.rep=0;q.block='msk';Q[q.id]=q})}
  try{const h=location.hash.slice(1);go(TABS.some(t=>t[0]===h)||h==='settings'?h:'home')}catch(e){gate(`<div class="empty">Something went wrong while opening Dose.<br><small>${esc(String(e&&e.message||e))}</small><br><br><button class="btn pri" onclick="location.hash='';location.reload()">Reload</button></div>`)}}
 S.theme=lsGet('dose.theme')||'light';applyTheme();gate('<div class="empty">Loading…</div>');
 auth.getRedirectResult().catch(()=>{});
-auth.onAuthStateChanged(async u=>{if(!u){UID=null;showSignIn();return}
+auth.onAuthStateChanged(async u=>{if(!u){UID=null;showSignIn();return}if(creatingNick)return;
  try{const m=await db.collection('members').doc(u.uid).get();if(m.exists)enter(u);else showInvite(u)}catch(e){showInvite(u)}});
 }
 </script>
