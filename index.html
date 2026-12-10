@@ -324,7 +324,7 @@ function drawTabs(){const k=curKey();$('#menuBtn').style.visibility='';
  const curL=TT&&TT.k&&TT.k.startsWith('L:')?TT.k.slice(2):'',lk=view==='tbl'?'tbl:'+TBL:k;
  const row=(id,l,ic,n)=>`<button class="di${!TT&&lk===id?' on':''}" data-m="${id}"><i class="ti ${ic}" aria-hidden="true"></i><span style="flex:1">${l}</span>${n!=null?`<span class="dc">${n}</span>`:''}</button>`;
  const g=t=>`<div class="dg">${t}</div>`;
- let h=`<button class="duser" data-m="settings"><span class="av">${esc((ME.nick||myNick()||'D')[0].toUpperCase())}</span><span style="flex:1">${esc(ME.nick||myNick()||'Me')}</span><span class="muted" style="font-size:12.5px">account</span></button>`;
+ let h=`<button class="duser" data-m="settings"><span class="av">${esc((myName()||'D')[0].toUpperCase())}</span><span style="flex:1">${esc(myName()||'Me')}</span><span class="muted" style="font-size:12.5px">account</span></button>`;
  if(D){h+=row('home','Dashboard','ti-layout-dashboard')
  +g('Study')+row('tbl:due','Due today','ti-rotate',dueList().length)+row('create','Create a test','ti-plus')+row('mock','Mock exam','ti-clock','30 Qs')+row('weak','Weak areas','ti-target')+row('practice','Practice','ti-pencil')
  +g('Question lists')+row('tbl:repeated','Repeated','ti-repeat',listIds.repeated().length)+row('tbl:wrong','Wrong answers','ti-x',listIds.wrong().length)+row('tbl:flagged','Flagged','ti-flag',listIds.flagged().length)+row('tbl:marked','Marked problems','ti-alert-circle',listIds.marked().length)+row('tbl:notes','My notes','ti-notes',listIds.notes().length)+row('tests','Previous tests','ti-history',S.tests.filter(t=>t.end).length)
@@ -405,7 +405,7 @@ function drawEnd(){const z=quiz,p=Math.round(100*z.score/z.list.length);
 
 /* ---------- views ---------- */
 function vHome(){const all=allTB(),n=all.length,ok=all.filter(q=>qst(q.id)==='ok').length,bad=all.filter(q=>qst(q.id)==='bad').length,pm=all.filter(q=>qst(q.id)==='pm').length,done=ok+bad+pm,left=n-done,acc=ok+bad?Math.round(100*ok/(ok+bad)):0,C=2*Math.PI*44;
- const fin=S.finBy||addD(S.exam,-2),dl=Math.max(1,daysTo(fin)+1),per=left?Math.ceil(left/dl):0,dt=(S.dd||{})[today()]||0,due=dueList().length,last=lastOpen(),nick=ME.nick||myNick()||'';
+ const fin=S.finBy||addD(S.exam,-2),dl=Math.max(1,daysTo(fin)+1),per=left?Math.ceil(left/dl):0,dt=(S.dd||{})[today()]||0,due=dueList().length,last=lastOpen(),nick=myName()||'';
  const dfmt=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
  const weeks={};tbLecs().forEach(x=>(weeks[x.id[0]]=weeks[x.id[0]]||[]).push(x));
  return`<div class="hi"><span class="av lg">${esc((nick||'D')[0].toUpperCase())}</span><div style="flex:1"><div class="h1s">Hi ${esc(nick||'there')}</div><div class="muted" style="font-size:13.5px">MSK final · ${dfmt(S.exam)} · ${daysTo(S.exam)} days left</div></div></div>
@@ -420,6 +420,7 @@ function vHome(){const all=allTB(),n=all.length,ok=all.filter(q=>qst(q.id)==='ok
  ${last?`<div class="list" style="margin:12px 0 0"><button class="li" id="pcont"><i class="ti ti-player-play" aria-hidden="true"></i><span class="t">Continue<br><span class="muted" style="font-size:12.5px">${esc(last.title)} · Q${last.i+1}</span></span></button></div>`:''}
  <div class="tiles"><button class="tile" data-go="create"><i class="ti ti-plus" aria-hidden="true"></i>Create a test</button><button class="tile" data-go="weak"><i class="ti ti-target" aria-hidden="true"></i>Weak areas</button><button class="tile" data-go="search"><i class="ti ti-search" aria-hidden="true"></i>Search<span class="muted">${n} Qs</span></button><button class="tile" data-tl="notes"><i class="ti ti-notes" aria-hidden="true"></i>My notes<span class="muted">${listIds.notes().length}</span></button><button class="tile" data-tl="flagged"><i class="ti ti-flag" aria-hidden="true"></i>Flagged<span class="muted">${listIds.flagged().length}</span></button><button class="tile" data-go="mock"><i class="ti ti-clock" aria-hidden="true"></i>Mock exam<span class="muted">30 Qs</span></button></div>
  <details class="wkd" style="margin-top:12px"><summary><span>Progress by week</span><i class="ti ti-chevron-down" aria-hidden="true" style="margin-left:auto"></i></summary><div class="ckl">${Object.entries(weeks).map(([w,xs])=>{const st=xs.map(x=>lecStat(x.id)),o={n:0,ok:0,pm:0,bad:0,done:0};st.forEach(a=>{for(const k in o)o[k]+=a[k]});return`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><span style="flex:1">Week ${w}</span><span class="muted" style="font-size:13px">${o.done}/${o.n}</span></div>${lbar(o)}</div>`}).join('')}</div></details>`}
+const myName=()=>{const u=auth.currentUser;return ME.nick||myNick()||(ME.name||(u&&u.displayName)||'').split(' ')[0]};
 const addD=(d,k)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+k);return ymd(x)};
 function lastOpen(){const c=[...S.tests.filter(t=>!t.end),...Object.values(S.lb||{}).filter(t=>!t.end&&Object.keys(t.sub||{}).length)].sort((a,b)=>(b.seen||b.at)-(a.seen||a.at));return c[0]||null}
 function bindHome(){
