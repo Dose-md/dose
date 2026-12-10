@@ -236,8 +236,8 @@ details.card summary{cursor:pointer;list-style:none}details.card summary::-webki
 .hact{display:flex;gap:6px;align-items:center;flex:none}.hact .tbtn{white-space:nowrap}.ptitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topin .sp{flex:0}body.intest #themeBtn{display:none}.hact .tbtn{min-height:36px;padding:0 10px}
 .duser{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 12px;border-radius:10px;color:var(--ink);font-weight:600;font-size:15px;text-align:left}
 .av{width:30px;height:30px;border-radius:50%;background:var(--accbg);color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}.av.lg{width:46px;height:46px;font-size:19px}
-.dc{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
-.di .dc{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 8px}
+.dct{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.di .dct{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 8px}
 .dwk{display:flex;align-items:center;width:100%;border:0;background:none;padding:14px 12px 6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-align:left}
 .lrow .rp{font-size:11.5px;color:#c98a1a;white-space:nowrap}
 .hi{display:flex;align-items:center;gap:12px;margin:6px 0 14px}.h1s{font-size:24px;font-weight:600}.h2s{font-size:17px;font-weight:600}
@@ -350,6 +350,20 @@ details.card summary{cursor:pointer;list-style:none}details.card summary::-webki
 .thb .nm{display:block;padding:7px 10px 9px;font-size:13.5px;font-weight:600}
 .srow2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}.srow2>div:first-child{flex:1;min-width:150px}.srow2 .muted{font-size:13px}
 .tsz-s #view{zoom:.92}.tsz-l #view{zoom:1.1}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--acc) 28%,var(--line)) transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--acc) 28%,var(--line));border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}@media (min-width:760px){.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.scard h3{margin:0 0 8px;font-size:15.5px;color:var(--acc);font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.scard ul{margin:0;padding-left:18px}.scard li{margin:5px 0;font-size:15px;line-height:1.55}.scard li::marker{color:var(--mut)}.scard p{margin:0;font-size:15px;line-height:1.55}
+.scard b{font-weight:700}.hl{font-style:normal;font-weight:700;color:var(--red)}
+.sar{font-family:'IBM Plex Sans Arabic',sans-serif;font-size:14.5px;color:var(--sub);background:var(--bg);border-radius:10px;padding:6px 10px;margin:0 0 8px}
+.shy{background:var(--accbg);border-radius:16px;padding:14px 16px;margin-bottom:12px}.shy>b{color:var(--acc);font-size:15px}.shy ul{margin:6px 0 0;padding-left:18px}.shy li{margin:4px 0;font-size:15px}
+.scard .st{border:0;background:var(--ambbg);color:var(--amb);border-radius:999px;font-size:12px;padding:2px 9px;font-weight:600}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+body.wide main{max-width:1040px}
+@media (min-width:900px){body.tbmode.wide main{margin-left:316px;margin-right:24px;max-width:none}}
+@media (min-width:760px){.scard.wide2{grid-column:1/-1}.scard.wide2 ul{columns:2;column-gap:28px}.scard.wide2 li{break-inside:avoid}}
 </style>
 <script>
 {
@@ -392,18 +406,18 @@ function openMenu(o){$('#drawer').classList.toggle('on',o);$('#scrim').classList
 function drawTabs(){const k=curKey();$('#menuBtn').style.visibility='';
  const pt=$('#ptitle');pt.textContent=TT?TT.title:mode==='all'?'My Patterns':(TITLES[k]||'Dose');
  const curL=TT&&TT.k&&TT.k.startsWith('L:')?TT.k.slice(2):'',lk=view==='tbl'?'tbl:'+TBL:k;
- const row=(id,l,ic,n)=>`<button class="di${!TT&&lk===id?' on':''}" data-m="${id}"><i class="ti ${ic}" aria-hidden="true"></i><span style="flex:1">${l}</span>${n!=null?`<span class="dc">${n}</span>`:''}</button>`;
+ const row=(id,l,ic,n)=>`<button class="di${!TT&&lk===id?' on':''}" data-m="${id}"><i class="ti ${ic}" aria-hidden="true"></i><span style="flex:1">${l}</span>${n!=null?`<span class="dct">${n}</span>`:''}</button>`;
  const g=t=>`<div class="dg">${t}</div>`;
  let h=`<button class="duser" data-m="settings"><span class="av">${esc((myName()||'D')[0].toUpperCase())}</span><span style="flex:1">${esc(myName()||'Me')}</span><span class="muted" style="font-size:12.5px">account</span></button>`;
  if(D){h+=row('home','Dashboard','ti-layout-dashboard')
  +g('Study')+row('tbl:due','Due today','ti-rotate',dueList().length)+row('create','Create a test','ti-plus')+row('mock','Mock exam','ti-clock','30 Qs')+row('weak','Weak areas','ti-target')+row('practice','Practice','ti-pencil')
  +g('Question lists')+row('tbl:repeated','Repeated','ti-repeat',listIds.repeated().length)+row('tbl:wrong','Wrong answers','ti-x',listIds.wrong().length)+row('tbl:flagged','Flagged','ti-flag',listIds.flagged().length)+row('tbl:marked','Marked problems','ti-alert-circle',listIds.marked().length)+row('tbl:notes','My notes','ti-notes',listIds.notes().length)
- +g('Read')+row('summary','Summaries','ti-file-text')+row('lectures','Explanations','ti-books')
+ +g('Read')+row('summary','Lecture summaries','ti-file-text',D.index.filter(x=>L(x.id)&&(L(x.id).summary.length||L(x.id).explain.length)).length)
  +g('Practical & past exams')+row('ospe','OSPE','ti-microscope')+row('osce','OSCE','ti-stethoscope')+row('cre','Clinical cases (CRE)','ti-clipboard-heart')+row('pbl','PBL cases','ti-users')
  +g('Tools')+row('search','Search','ti-search')+row('all','My Patterns · all blocks','ti-layers-intersect')+row('settings','Settings','ti-settings')+(ADMIN?row('admin','Admin','ti-shield-lock'):'');
  const weeks={};tbLecs().forEach(x=>(weeks[x.id[0]]=weeks[x.id[0]]||[]).push(x));S.wo=S.wo||{};
  h+=Object.entries(weeks).map(([w,xs])=>{const st=xs.map(x=>lecStat(x.id)),dn=st.reduce((a,b)=>a+b.done,0),n=st.reduce((a,b)=>a+b.n,0),open=S.wo[w]!==0&&(S.wo[w]||xs.some(x=>x.id===curL)||Object.keys(S.wo).length===0);
-  return`<button class="dwk" data-wk="${w}" aria-expanded="${open}"><span style="flex:1">Week ${w}</span><span class="dc">${dn}/${n} ${open?'▴':'▾'}</span></button>`+(open?xs.map((x,i)=>{const s2=st[i],rp=L(x.id).tb.filter(q=>q.rep>=2).length;return`<button class="lrow${curL===x.id?' on':''}" data-lec="${x.id}"><span class="ln">${x.id}</span><span class="lt">${esc(x.title)}</span><span class="rp">${rp?'↻ '+rp:''}</span><span class="dc">${s2.done}/${s2.n}</span>${lbar(s2)}</button>`}).join(''):'')}).join('');
+  return`<button class="dwk" data-wk="${w}" aria-expanded="${open}"><span style="flex:1">Week ${w}</span><span class="dct">${dn}/${n} ${open?'▴':'▾'}</span></button>`+(open?xs.map((x,i)=>{const s2=st[i],rp=L(x.id).tb.filter(q=>q.rep>=2).length;return`<button class="lrow${curL===x.id?' on':''}" data-lec="${x.id}"><span class="ln">${x.id}</span><span class="lt">${esc(x.title)}</span><span class="rp">${rp?'↻ '+rp:''}</span><span class="dct">${s2.done}/${s2.n}</span>${lbar(s2)}</button>`}).join(''):'')}).join('');
  h+=`<div class="dblk">${D.blocks.map(b=>`<button class="blk${b.locked?' lock':''}${b.id==='msk'&&mode!=='all'?' on':''}" data-b="${b.id}">${b.locked?'<i class="ti ti-lock" aria-hidden="true"></i>':''}${esc(b.name)}</button>`).join('')}</div>`}
  $('#drawer').innerHTML=h;
  document.querySelectorAll('#drawer [data-m]').forEach(b=>b.onclick=()=>{openMenu(false);const m=b.dataset.m;if(m==='all'){if(TT){TT=null;clearInterval(TTI)}mode='all';render();window.scrollTo(0,0)}else if(m.startsWith('tbl:')){TBL=m.slice(4);go('tbl')}else go(m)});
@@ -531,12 +545,25 @@ function lecList(target){return`<div class="list">${D.index.map(x=>`<button clas
 function bindLecList(v){document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(L(b.dataset.o))go(v,b.dataset.o);else toast('Coming soon')})}
 
 const NK={imp:'★ Doctor stressed',exam:'🎯 Exam alert',ospe:'🔬 OSPE',skip:'⛔ Doctor skipped — check quickly',tip:'💡 Tip'};
-function notesBox(l){if(!l.notes||!l.notes.length)return'';return`<div class="dc"><b class="t">Doctor's notes</b>${l.notes.map(n=>`<div class="n"><span class="nk nk-${n.k}">${NK[n.k]||'Note'}</span><span>${esc(n.t)} <span class="who">— ${esc(n.who)}</span></span></div>`).join('')}</div>`}
-function vSummary(){if(!sub)return`<h1>Summary</h1>`+lecList('summary');
- const l=L(sub);if(!l.summary.length)return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>All lectures</button><h1>${esc(l.title)}</h1>${notesBox(l)}<div class="card empty">The one-page summary for this lecture is coming soon. Its test bank and practice questions are ready.</div>`;return`<button class="back" id="bk"><i class="ti ti-chevron-left" aria-hidden="true"></i>All lectures</button><div class="muted">${esc(sub)} · ${esc(l.subject)}</div><h1>${esc(l.title)}</h1>
- ${notesBox(l)}<p class="muted" style="margin:0 0 10px"><i class="ti ti-clock" aria-hidden="true"></i> About ${Math.max(5,Math.round(l.summary.reduce((a,x)=>a+x.b.join(' ').split(' ').length,0)/90))} min read</p><div class="card sum">${l.summary.map((x,i)=>`<div class="sec"><h3><span>${i+1}</span>${esc(x.h)}</h3>${x.ar?`<div class="arl ar" lang="ar" dir="rtl">${esc(x.ar)}</div>`:''}<ul>${x.b.map(y=>`<li>${esc(y)}</li>`).join('')}</ul></div>`).join('')}
- ${l.key?`<div class="key"><b>Must memorise</b>${l.key.map(k=>`<div>• ${esc(k)}</div>`).join('')}</div>`:''}</div>`}
-
+function notesBox(l){if(!l.notes||!l.notes.length)return'';return`<div class="dn"><b class="t">Doctor's notes</b>${l.notes.map(n=>`<div class="n"><span class="nk nk-${n.k}">${NK[n.k]||'Note'}</span><span>${esc(n.t)} <span class="who">— ${esc(n.who)}</span></span></div>`).join('')}</div>`}
+const EMW=new Set(['MOST','NOT','NO','ONLY','ALWAYS','NEVER','BOTH','ALL','BEST','FIRST','KEY','AND','OR','NEXT','LAST','HIGH','LOW','LATE','EARLY']);
+function fmtB(t){let h=esc(String(t)).replace(/\s•\s/g,' · ');
+ h=h.replace(/^([^:=<]{2,42}?)(:|\s=\s)/,(m,a,b)=>`<b>${a}${b.trim()==='='?' =':':'}</b> `);
+ h=h.replace(/\b[A-Z][A-Z'’\-–]*[A-Z](?:[ \-–\/][A-Z][A-Z'’\-–]*[A-Z])*\b/g,m=>{const w=m.split(/[ \-–\/]/);const hl=w.length>1&&w.some(x=>x.length>=4)||w.some(x=>x.length>=6)||w.some(x=>EMW.has(x));return hl?`<em class="hl">${m.toLowerCase()}</em>`:m});
+ return h}
+function sumCard(h,b,ar){return`<div class="scard${b.length>7||b.join('').length>700?' wide2':''}"><h3>${esc(h)}</h3>${ar&&S.ar?`<div class="sar" lang="ar" dir="rtl">${esc(ar)}</div>`:''}<ul>${b.map(y=>`<li>${fmtB(y)}</li>`).join('')}</ul></div>`}
+function vSummary(){if(!sub)return`<div class="eyebrow">One page per lecture</div><h1>Lecture summaries</h1>`+lecList('summary');
+ const l=L(sub),has=l.summary.length,ex=l.explain||[];
+ const top=`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="chip" id="bk">← All summaries</button><span class="chip quiet">${esc(sub)} · ${esc(l.subject||'')}</span><span class="sp"></span><button class="chip${S.ar?' on':''}" id="arT" lang="ar">عربي</button></div><h1 style="margin:4px 0 12px">${esc(l.title)}</h1>`;
+ if(!has&&!ex.length)return top+notesBox(l)+`<div class="card empty">This lecture's summary is coming soon. Its test bank is ready.</div><button class="btn full" id="tl">Test bank · ${l.tb.length}</button>`;
+ const cards=has?l.summary.map(x=>sumCard(x.h,x.b,x.ar)).join(''):ex.map(p=>sumCard(p.h,[p.en],p.ar)).join('');
+ return top+notesBox(l)+(l.key&&l.key.length?`<div class="shy"><b>High-yield · must memorise</b><ul>${l.key.map(k=>`<li>${fmtB(k)}</li>`).join('')}</ul></div>`:'')+`<div class="sgrid">${cards}</div>`
+ +(has&&ex.length?`<details class="wkd" style="margin-top:14px"><summary><span>Detailed explanation</span><span class="muted" style="font-size:13px;margin-left:auto">${ex.length} points</span></summary><div class="sgrid" style="padding:0 12px 12px">${ex.map((p,i)=>{const qs=(p.q||[]).map(id=>Q[id]).filter(Boolean);return`<div class="scard"><h3>${esc(p.h)}${qs.length?` <button class="st" data-s="${i}">★ in exams</button>`:''}</h3><p>${fmtB(p.en)}</p>${p.ar&&S.ar?`<div class="sar" lang="ar" dir="rtl">${esc(p.ar)}</div>`:''}<div id="m${i}" hidden></div></div>`}).join('')}</div></details>`:'')
+ +`<div class="row" style="margin-top:14px;gap:8px"><button class="btn${S.studied[sub]?'':' pri'}" id="ms" style="flex:1">${S.studied[sub]?'✓ Reviewed':'Mark as reviewed'}</button><button class="btn" id="tl" style="flex:1">Test bank · ${l.tb.length}</button></div>`}
+function bindSum(){const l=L(sub);$('#bk').onclick=()=>go('summary');const a=$('#arT');if(a)a.onclick=()=>{S.ar=!S.ar;save();render()};
+ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=e=>{e.preventDefault();const i=+b.dataset.s,box=$('#m'+i);if(!box.hidden){box.hidden=true;return}const qs=(l.explain[i].q||[]).map(id=>Q[id]).filter(Boolean);box.innerHTML=qs.map(q=>`<div class="mini"><div class="q">${esc(q.stem)}</div><div>Answer: <b>${esc(q.opts[q.ans])}</b></div></div>`).join('');box.hidden=false});
+ const ms=$('#ms');if(ms)ms.onclick=()=>{if(!S.studied[sub]){S.studied[sub]=today();l.tb.slice().sort((a,b)=>b.rep-a.rep).slice(0,5).forEach(q=>{if(!S.q[q.id])S.q[q.id]={box:0,streak:0,right:0,wrong:0,due:addDays(3)}});markDay();save();toast('First review in 3 days')}render()};
+ const tl=$('#tl');if(tl)tl.onclick=()=>openLecture(sub)}
 function vLectures(){if(!sub)return`<h1>Lectures</h1>`+lecList('lectures');
  const l=L(sub);
  const pts=l.explain.map((p,i)=>{const qs=(p.q||[]).map(id=>Q[id]).filter(Boolean);const b=[...new Set([].concat(...qs.map(q=>q.repBatches||q.batches)))];
@@ -673,7 +700,7 @@ function vExams(){
   <button class="btn pri full" id="ogo"><i class="ti ti-clock" aria-hidden="true"></i>Start · ${Math.min(12,pool.length)} stations, 60 s each</button>
   ${miss?`<button class="btn full" id="omiss" style="margin-top:8px">Retry missed · ${miss}</button>`:''}
   <h2>Labs</h2><div class="list">${EX().labs.map(l=>`<button class="li" data-ol="${l.id}"><span class="num">${/^\d+$/.test(l.id)?'Lab '+l.id:''}</span><span class="t">${esc(l.title)}<br><span class="muted" style="font-size:12.5px">${[l.stations.length?l.stations.length+' past stations':'',(l.ln||[]).length?'Lab Nab':'',l.guide.length?'detailed guide':'',qfFor(l.id).length?qfFor(l.id).length+' quick-fire':''].filter(Boolean).join(' · ')}</span></span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`).join('')}</div>
-  ${notes.length?`<h2>Doctors said: this comes in the OSPE</h2><div class="dc">${notes.map(n=>`<div class="n"><span class="nk nk-ospe">${esc(n.id)}</span><span>${esc(n.t)} <span class="who">— ${esc(n.who)}</span></span></div>`).join('')}</div>`:''}`;return h}
+  ${notes.length?`<h2>Doctors said: this comes in the OSPE</h2><div class="dn">${notes.map(n=>`<div class="n"><span class="nk nk-ospe">${esc(n.id)}</span><span>${esc(n.t)} <span class="who">— ${esc(n.who)}</span></span></div>`).join('')}</div>`:''}`;return h}
  if(exSeg==='osce'){const OS=EX().osce,stars=o=>Math.max(1,(String(o.src).match(/B\d+/g)||[]).length);
   if(sub&&sub.startsWith('osce:')){const o=OS.find(x=>x.id===sub.slice(5)),done=S.oc[o.id]||[],rv=OSR[o.id]||0,all=OSR[o.id+'*'];
    return`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="chip" id="bk">← OSCE</button><span class="chip quiet">${o.kind==='Exam'?'🩺 Examination':'💬 History taking'}</span></div>
@@ -922,12 +949,12 @@ function bindTBL(){const ids=listIds[TBL]();
  document.querySelectorAll('.li[data-j]').forEach(b=>b.onclick=()=>{const t=mkTest(LISTN[TBL],ids,'tutor');t.i=+b.dataset.j;openTest(t,'tbl')})}
 
 function render(){if(['ospe','osce','cre','pbl'].includes(view))exSeg=view;drawTabs();let h='';const v=$('#view');
- document.body.classList.add('tbmode');document.body.classList.toggle('intest',!!TT);
+ document.body.classList.add('tbmode');document.body.classList.toggle('wide',(view==='summary'||view==='lectures')&&!!sub&&!TT);document.body.classList.toggle('intest',!!TT);
  if(TT){v.innerHTML=TT.end&&TT.showRes?drawResult():drawTest();bindTest();return}
  if(mode==='all'){v.innerHTML=vAll();bindAll();return}
  if(view==='home'){v.innerHTML=vHome();bindHome()}
- else if(view==='summary'){v.innerHTML=vSummary();sub?$('#bk').onclick=()=>go('summary'):bindLecList('summary')}
- else if(view==='lectures'){v.innerHTML=vLectures();if(sub)$('#bk').onclick=()=>go('lectures');bindLecture()}
+ else if(view==='summary'){v.innerHTML=vSummary();sub?bindSum():bindLecList('summary')}
+ else if(view==='lectures'){view='summary';v.innerHTML=vSummary();sub?bindSum():bindLecList('summary')}
  else if(view==='practice'){v.innerHTML=vPool(view);bindPool(view)}
  else if(view==='bank'){view='home';v.innerHTML=vHome();bindHome()}
  else if(view==='mock'){v.innerHTML=vMock();bindMock()}
