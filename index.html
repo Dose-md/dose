@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#3C3489">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png?v=2">
-<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="icon" href="icon-192.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dose">
@@ -1039,7 +1039,7 @@ const NICKDOM='@nick.dose-md.app';let creatingNick=false,otherWays=false;
 const nickOk=n=>/^[A-Za-z0-9_.]{3,20}$/.test(n);
 function lockLeft(){const t=+(lsGet('dose.lock')||0);return Math.max(0,Math.ceil((t-Date.now())/1000))}
 function failTry(){const n=+(lsGet('dose.fails')||0)+1;lsSet('dose.fails',n);if(n>=5){lsSet('dose.lock',Date.now()+30000);lsSet('dose.fails',0)}}
-function showSignIn(msg){const up=mode2==='up';gate(`<div class="logo" style="font-size:26px;margin-bottom:6px"><svg class="lgm" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="48" fill="#3C3489"/><g transform="rotate(40 48 48)"><rect x="20" y="36" width="25" height="24" rx="12" fill="#fff"/><rect x="51" y="36" width="25" height="24" rx="12" fill="#ED93B1"/></g></svg>Dose</div><h1>${up?'Create a nickname account':'Sign in'}</h1>
+function showSignIn(msg){const up=mode2==='up';gate(`<div class="logo" style="font-size:26px;margin-bottom:6px"><svg class="lgm" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="48" fill="#3C3489"/><g transform="rotate(-40 48 48)"><path d="M45 37H32a11 11 0 0 0 0 22h13l-3-5 4-4-4-4 4-4z" fill="#fff" transform="translate(-3 0)"/><path d="M48 37h16a11 11 0 0 1 0 22H48l-3-5 4-4-4-4 4-4z" fill="#ED93B1" transform="translate(3 0)"/></g></svg>Dose</div><h1>${up?'Create a nickname account':'Sign in'}</h1>
  <form id="nf"><label class="muted" for="nk">Nickname</label><input class="field" id="nk" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="English letters or numbers, 3–20" required>
  <label class="muted" for="pw">Password</label><input class="field" id="pw" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="6" required>
  ${up?'<label class="muted" for="cd">Invite code</label><input class="field" id="cd" autocapitalize="off" autocomplete="off" required>':`<label class="row" style="gap:8px;margin:2px 0 10px;font-size:14px;color:var(--sub)"><input type="checkbox" id="rm" checked style="width:18px;height:18px">Remember me on this device</label>`}
@@ -1065,7 +1065,7 @@ function showSignIn(msg){const up=mode2==='up';gate(`<div class="logo" style="fo
   $('#fg').onclick=()=>{const em=$('#em').value.trim();if(!em){$('#er').textContent='Enter your email first.';return}auth.sendPasswordResetEmail(em).then(()=>{$('#er').textContent='Reset link sent to your email.'}).catch(e=>{$('#er').textContent=fbErr(e)})};
   $('#ef').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw2').value).catch(e=>{$('#er').textContent=fbErr(e)})}}}
 function fbErr(e){const m={'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with this email. Create one first.','auth/email-already-in-use':'This email already has an account. Sign in instead.','auth/weak-password':'Use at least 6 characters.','auth/invalid-email':'That email doesn’t look right.','auth/popup-closed-by-user':'Google sign-in was closed.','auth/network-request-failed':'No connection. Try again.','auth/too-many-requests':'Too many tries. Wait a minute and try again.'};return m[e.code]||'Something went wrong. Try again.'}
-function showInvite(u,msg){gate(`<div class="logo" style="font-size:26px;margin-bottom:6px"><svg class="lgm" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="48" fill="#3C3489"/><g transform="rotate(40 48 48)"><rect x="20" y="36" width="25" height="24" rx="12" fill="#fff"/><rect x="51" y="36" width="25" height="24" rx="12" fill="#ED93B1"/></g></svg>Dose</div><h1>One more step</h1><p class="muted">Dose is private. Enter the invite code you got from a friend.</p>
+function showInvite(u,msg){gate(`<div class="logo" style="font-size:26px;margin-bottom:6px"><svg class="lgm" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="48" fill="#3C3489"/><g transform="rotate(-40 48 48)"><path d="M45 37H32a11 11 0 0 0 0 22h13l-3-5 4-4-4-4 4-4z" fill="#fff" transform="translate(-3 0)"/><path d="M48 37h16a11 11 0 0 1 0 22H48l-3-5 4-4-4-4 4-4z" fill="#ED93B1" transform="translate(3 0)"/></g></svg>Dose</div><h1>One more step</h1><p class="muted">Dose is private. Enter the invite code you got from a friend.</p>
  <form id="iv"><label class="muted" for="nm">Your name</label><input class="field" id="nm" autocomplete="given-name" value="${esc(u.displayName||'')}" required><label class="muted" for="cd">Invite code</label><input class="field" id="cd" autocapitalize="off" autocomplete="off" required>
  <button class="btn pri full" type="submit">Join</button></form><div class="err" id="er">${esc(msg||'')}</div><button class="link" id="so2">Use another account</button>`);
  $('#so2').onclick=()=>auth.signOut();
