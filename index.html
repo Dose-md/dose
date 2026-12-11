@@ -43,6 +43,21 @@ button{font:inherit;color:inherit;cursor:pointer}
 <body>
 <style>
 .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.onl{position:relative;display:flex;align-items:center;flex:none}
+.onlb{display:flex;align-items:center;background:none;border:0;padding:4px 2px;cursor:pointer}
+.pav{border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:600;object-fit:cover;flex:none;line-height:1}
+.avw{position:relative;display:inline-flex;border-radius:50%;border:2px solid var(--bg);margin-left:-9px}
+.avw:first-child{margin-left:0}
+.avw .dot{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#1D9E75;border:2px solid var(--bg)}
+.avmore{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;background:var(--line);color:var(--sub);font-size:11px;font-weight:600}
+.onlpop{position:absolute;right:0;top:calc(100% + 8px);width:250px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:8px 12px 10px;z-index:30;max-height:65vh;overflow:auto}
+.onlpop h4{margin:6px 0 4px;font-size:12px;color:var(--sub);font-weight:600}
+.onlr{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px;color:var(--ink)}
+.onlr .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onlr .g{width:9px;height:9px;border-radius:50%;background:#1D9E75;flex:none}
+.onlr .w{color:var(--mut);font-size:12px;flex:none}
+body.intest .onl{display:none}
+.ppic{display:flex;align-items:center;gap:12px;margin-top:8px}
 .topin{max-width:720px;margin:0 auto;padding:10px 16px 8px;display:flex;align-items:center;gap:10px}
 .logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:20px;letter-spacing:-.2px}
 .logo i{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:17px}.logo .lgm{width:34px;height:34px;flex:none}
@@ -77,7 +92,7 @@ button{font:inherit;color:inherit;cursor:pointer}
  <div class="topin">
   <button class="mb" id="menuBtn" aria-label="Open menu"><i class="ti ti-menu-2" aria-hidden="true"></i></button>
   <div class="ptitle" id="ptitle">Dose</div>
-  <div class="sp"></div><div class="hact" id="hact"></div>
+  <div class="sp"></div><div class="hact" id="hact"></div><div class="onl" id="onl"></div>
   <button class="mb" id="themeBtn" aria-label="Switch light or dark"><i class="ti ti-moon" aria-hidden="true"></i></button>
  </div>
  <div class="blocks" id="blocks" hidden></div>
@@ -416,6 +431,29 @@ function save(){S.at=Date.now();lsSet('dose.theme',S.theme);lsSet('dose.accent',
 function push(){if(!UID)return;db.collection('progress').doc(UID).set({s:JSON.stringify(S),at:S.at}).catch(()=>{})}
 window.addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);push()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT){clearTimeout(saveT);push()}});
+/* ---------- Online now (presence; admins hidden) ---------- */
+const PRESOK=typeof firebase!=='undefined';let PRES=[],PT=null,PSUB=null,ONLOPEN=false,MYP='';
+const AVC=['#7F77DD','#D4537E','#1D9E75','#BA7517','#534AB7','#D85A30','#378ADD','#993556'];
+const avc=id=>AVC[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%AVC.length];
+const okPic=p=>typeof p==='string'&&p.length<70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
+const avh=(x,sz)=>okPic(x.p)?`<img class="pav" src="${x.p}" alt="" style="width:${sz}px;height:${sz}px">`:`<span class="pav" style="width:${sz}px;height:${sz}px;background:${avc(x.id)};font-size:${Math.round(sz*.42)}px">${esc(((x.n||'?').trim()[0]||'?').toUpperCase())}</span>`;
+const isOn=x=>Date.now()-x.at<150000;
+const ago=d=>{const m=Math.round((Date.now()-d)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+function presBeat(){if(!UID||ADMIN||document.visibilityState!=='visible')return;db.collection('presence').doc(UID).set({n:String(myName()||'Friend').slice(0,40),at:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(()=>{})}
+function presStart(){if(!PRESOK||!UID)return;
+ if(ADMIN)db.collection('presence').doc(UID).delete().catch(()=>{});
+ else{db.collection('presence').doc(UID).get().then(d=>{if(d.exists&&okPic(d.data().p))MYP=d.data().p}).catch(()=>{});presBeat();clearInterval(PT);PT=setInterval(presBeat,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')presBeat()})}
+ const d0=new Date();d0.setHours(0,0,0,0);if(PSUB)PSUB();
+ PSUB=db.collection('presence').where('at','>=',firebase.firestore.Timestamp.fromDate(d0)).onSnapshot(sn=>{PRES=sn.docs.filter(d=>d.id!==UID).map(d=>{const x=d.data();return{id:d.id,n:String(x.n||'Friend').slice(0,40),p:okPic(x.p)?x.p:'',at:x.at&&x.at.toDate?x.at.toDate().getTime():Date.now()}});drawOnl()},()=>{});
+ setInterval(drawOnl,60000);
+ document.addEventListener('click',e=>{if(ONLOPEN&&!e.target.closest('#onl')){ONLOPEN=false;drawOnl()}})}
+function drawOnl(){const el=$('#onl');if(!el)return;if(!PRES.length){el.innerHTML='';return}
+ const L2=PRES.slice().sort((a,b)=>(isOn(b)-isOn(a))||(b.at-a.at)),on=L2.filter(isOn),off=L2.filter(x=>!isOn(x)),top3=L2.slice(0,3),more=L2.length-top3.length;
+ const row=(x,o)=>`<div class="onlr">${avh(x,26)}<span class="t">${esc(x.n)}</span>${o?'<span class="g" aria-label="online"></span>':`<span class="w">${ago(x.at)}</span>`}</div>`;
+ el.innerHTML=`<button class="onlb" id="onlb" aria-label="Who is on Dose: ${on.length} online now">${top3.map(x=>`<span class="avw">${avh(x,30)}${isOn(x)?'<span class="dot"></span>':''}</span>`).join('')}${more>0?`<span class="avw"><span class="avmore">+${more}</span></span>`:''}</button>`
+  +(ONLOPEN?`<div class="onlpop">${on.length?`<h4>Online now · ${on.length}</h4>${on.map(x=>row(x,1)).join('')}`:''}${off.length?`<h4>Active today · ${off.length}</h4>${off.map(x=>row(x,0)).join('')}`:''}</div>`:'');
+ $('#onlb').onclick=e=>{e.stopPropagation();ONLOPEN=!ONLOPEN;drawOnl()}}
+function picFile(f){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const k=Math.min(im.width,im.height),g=c.getContext('2d');g.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,96,96);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};im.onerror=rej;im.src=u})}
 let S=fresh();
 let D=null, Q={}, view='home', sub=null, quiz=null, mode='block';
 const INT=[3,7,14,30,60];
@@ -710,14 +748,16 @@ function vSettings(){return`<button class="back" id="bk2"><i class="ti ti-chevro
  <div style="padding:6px 0"><b>Colour theme</b><div class="muted" style="font-size:13px">Each theme has its own light and dark version. The whole site changes.</div>
  <div class="thm" id="acc">${Object.entries(PAL).map(([k,[nm,l,d]])=>{const c=document.documentElement.dataset.theme==='dark'?d:l;return`<button class="thb${(S.accent||'blue')===k?' on':''}" data-a="${k}"><span class="pv" style="background:${c[0]}"><i style="background:${c[8]}"></i><b><u style="width:34px;background:${c[6]}"></u><u style="flex:1;background:${c[1]};border:1px solid ${c[2]}"></u></b></span><span class="nm">${nm}${(S.accent||'blue')===k?' ✓':''}</span></button>`}).join('')}</div></div>
  <div class="srow2"><div><b>Text size</b></div><div class="seg" id="tsz">${[['s','Small'],['n','Normal'],['l','Large']].map(([v,l])=>`<button data-v="${v}" class="${(S.tsz||'n')===v?'on':''}">${l}</button>`).join('')}</div></div></div>
- <div class="card"><b>Account</b><p class="muted" style="margin:4px 0 8px">${myNick()?'Nickname: <b>'+esc(myNick())+'</b>':esc((auth.currentUser&&(auth.currentUser.email||auth.currentUser.displayName))||'')}</p>
+ ${PRESOK&&!ADMIN?`<div class="card"><b>Profile picture</b><p class="muted" style="margin:4px 0 0">Shows in the top bar for friends who are on Dose.</p><div class="ppic">${avh({id:UID,n:myName(),p:MYP},52)}<label class="btn" style="margin:0">Choose photo<input type="file" id="ppf" accept="image/*" hidden></label>${MYP?'<button class="btn" id="ppr">Remove</button>':''}</div><div id="ppe" style="color:var(--red);font-size:13px"></div></div>`:''}<div class="card"><b>Account</b><p class="muted" style="margin:4px 0 8px">${myNick()?'Nickname: <b>'+esc(myNick())+'</b>':esc((auth.currentUser&&(auth.currentUser.email||auth.currentUser.displayName))||'')}</p>
  ${myNick()?`<details><summary class="link">Change password</summary><input class="field" id="np" type="password" minlength="6" autocomplete="new-password" placeholder="New password (6+)"><button class="btn" id="npb">Save password</button></details>`:`<details><summary class="link">Add a nickname + password to this account</summary><input class="field" id="sn" autocapitalize="off" placeholder="Nickname"><input class="field" id="sp" type="password" minlength="6" autocomplete="new-password" placeholder="Password (6+)"><button class="btn" id="snb">Save</button></details>`}
  <div class="err" id="ae"></div><button class="btn" id="so" style="margin-top:8px">Sign out</button>${ADMIN?' <button class="btn" id="adm" style="margin-top:8px">Admin</button>':''}</div>
  <div class="card"><b>Add to home screen</b><p class="muted" style="margin:4px 0 0">iPhone/iPad: open in Safari → Share → Add to Home Screen. Android: Chrome menu ⋮ → Install app.</p></div>
  <div class="card"><b>Backup</b><p class="muted" style="margin:4px 0 8px">Copy your progress, or paste a copy to restore it.</p><div class="row"><button class="btn" id="cp" style="flex:1">Copy progress</button><button class="btn" id="rs" style="flex:1">Reset</button></div>
  <textarea id="im" rows="3" placeholder="Paste a progress copy here" style="width:100%;margin-top:8px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px"></textarea><button class="btn full" id="ip" style="margin-top:6px">Restore</button><div id="ie" style="color:var(--red);font-size:13px"></div></div>`}
 function myNick(){const u=auth.currentUser;if(!u)return'';const p=(u.providerData||[]).find(x=>x.providerId==='password'&&(x.email||'').endsWith(NICKDOM));return p?p.email.replace(NICKDOM,''):(ME&&ME.nick)||''}
-function bindSettings(){$('#bk2').onclick=()=>go('home');const ad=$('#adm');if(ad)ad.onclick=()=>go('admin');
+function bindSettings(){$('#bk2').onclick=()=>go('home');const ppf=$('#ppf');if(ppf)ppf.onchange=async()=>{const f=ppf.files[0];if(!f)return;try{const p=await picFile(f);if(!okPic(p))throw 0;await db.collection('presence').doc(UID).set({n:String(myName()||'Friend').slice(0,40),p,at:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});MYP=p;toast('Picture saved');render()}catch(x){$('#ppe').textContent='Couldn’t save that picture. Try another one.'}};
+ const ppr=$('#ppr');if(ppr)ppr.onclick=async()=>{try{await db.collection('presence').doc(UID).update({p:firebase.firestore.FieldValue.delete()});MYP='';toast('Picture removed');render()}catch(x){}};
+ const ad=$('#adm');if(ad)ad.onclick=()=>go('admin');
  const npb=$('#npb');if(npb)npb.onclick=async()=>{const p=$('#np').value;if(p.length<6){$('#ae').textContent='Use at least 6 characters.';return}try{await auth.currentUser.updatePassword(p);toast('Password changed')}catch(x){$('#ae').textContent=x.code==='auth/requires-recent-login'?'Sign out and in again, then change it.':fbErr(x)}};
  const snb=$('#snb');if(snb)snb.onclick=async()=>{const n=$('#sn').value.trim(),p=$('#sp').value;if(!nickOk(n)){$('#ae').textContent='Nickname: 3–20 English letters, numbers, _ or .';return}if(p.length<6){$('#ae').textContent='Use at least 6 characters.';return}
   try{await auth.currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(n.toLowerCase()+NICKDOM,p));await db.collection('members').doc(UID).update({nick:n});ME.nick=n;toast('Saved. You can sign in with '+n);render()}catch(x){$('#ae').textContent=x.code==='auth/email-already-in-use'||x.code==='auth/credential-already-in-use'?'This nickname is taken.':x.code==='auth/provider-already-linked'?'This account already has a password.':x.code==='auth/requires-recent-login'?'Sign out and in again first.':fbErr(x)}};$('#so').onclick=()=>{push();auth.signOut().then(()=>location.reload())};$('#ex').onchange=e=>{if(e.target.value){S.exam=e.target.value;save()}};
@@ -1089,7 +1129,7 @@ async function enter(u){gate('<div class="empty">Loading your dose…</div>');se
   S=lo&&ro?(lo.at>ro.at?lo:ro):(lo||ro||fresh());migrateIds();if(!lo&&!ro&&D.exam)S.exam=D.exam;UID=u.uid;applyTheme();
  }catch(e){gate('<div class="empty">Couldn’t load the content. Check your connection and refresh.</div>');return}
  for(const [id,l] of Object.entries(D.lectures)){l.tb.forEach(q=>{q.lec=id;q.kind='tb';q.block='msk';Q[q.id]=q});l.practice.forEach(q=>{q.lec=id;q.kind='pr';q.rep=0;q.block='msk';Q[q.id]=q})}
- try{const h=location.hash.slice(1);go(TABS.some(t=>t[0]===h)||h==='settings'?h:'home')}catch(e){gate(`<div class="empty">Something went wrong while opening Dose.<br><small>${esc(String(e&&e.message||e))}</small><br><br><button class="btn pri" onclick="location.hash='';location.reload()">Reload</button></div>`)}}
+ try{const h=location.hash.slice(1);go(TABS.some(t=>t[0]===h)||h==='settings'?h:'home');presStart()}catch(e){gate(`<div class="empty">Something went wrong while opening Dose.<br><small>${esc(String(e&&e.message||e))}</small><br><br><button class="btn pri" onclick="location.hash='';location.reload()">Reload</button></div>`)}}
 S.theme=lsGet('dose.theme')||'light';S.accent=lsGet('dose.accent')||'blue';applyTheme();gate('<div class="empty">Loading…</div>');
 auth.getRedirectResult().catch(()=>{});
 auth.onAuthStateChanged(async u=>{if(!u){UID=null;showSignIn();return}if(creatingNick)return;
