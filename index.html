@@ -364,6 +364,22 @@ details.card summary{cursor:pointer;list-style:none}details.card summary::-webki
 body.wide main{max-width:1040px}
 @media (min-width:900px){body.tbmode.wide main{margin-left:316px;margin-right:24px;max-width:none}}
 @media (min-width:760px){.scard.wide2{grid-column:1/-1}.scard.wide2 ul{columns:2;column-gap:28px}.scard.wide2 li{break-inside:avoid}}
+.figs{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}@media (min-width:760px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fig2{margin:0;background:var(--bg);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.fig2 img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;cursor:zoom-in;opacity:0;transition:opacity .25s}.fig2 img.ld{opacity:1}
+.fig2 figcaption{font-size:13px;line-height:1.35;padding:7px 9px;color:var(--sub)}
+.fsec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.fsec h2{margin:0 0 10px;font-size:18px;color:var(--acc)}
+.fen{margin:0;padding-left:20px}.fen li{margin:6px 0;font-size:16px;line-height:1.6}.fen li::marker{color:var(--mut)}
+.far{font-family:'IBM Plex Sans Arabic',sans-serif;font-size:16px;line-height:1.85;background:var(--accbg);border-radius:12px;padding:10px 14px;margin-top:10px;color:var(--ink)}
+.fgrid.ff{margin-top:12px}
+.ftip{background:var(--ambbg);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:15px;line-height:1.55}.ftip>b{display:block;color:var(--amb);font-size:13px;margin-bottom:2px}
+.qhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}.qhead>div:first-child{flex:1}
+.qmarks{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:55%}
+.mk{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.mk.rp{background:var(--ambbg);color:var(--amb)}.mk.dr{background:var(--accbg);color:var(--acc)}.mk.pp{background:color-mix(in srgb,var(--paper) 14%,transparent);color:var(--paper)}
+.seen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;font-size:12.5px}.seen .tag{font-size:12px}
 </style>
 <script>
 {
@@ -397,7 +413,7 @@ $('#themeBtn').onclick=()=>{S.theme=document.documentElement.dataset.theme==='da
 
 const TABS=[['mock'],['search'],['create'],['tests'],['tbl'],['admin'],['home'],['summary'],['lectures'],['bank'],['practice'],['weak'],['ospe'],['osce'],['cre'],['pbl'],['exams']];
 const MENU=[['Home',[['home','Dashboard','ti-layout-dashboard'],['weak','My Weakness','ti-target']]],
- ['Lectures',[['summary','Summaries','ti-file-text'],['lectures','Explanations','ti-books'],['bank','Test Bank','ti-list-check'],['practice','Practice','ti-pencil']]],
+ ['Lectures',[['summary','Lecture summaries','ti-file-text'],['lectures','Full lectures','ti-books'],['bank','Test Bank','ti-list-check'],['practice','Practice','ti-pencil']]],
  ['Practical & past exams',[['ospe','OSPE','ti-microscope'],['osce','OSCE','ti-stethoscope'],['cre','Clinical cases (CRE)','ti-clipboard-heart']]],
  ['PBL',[['pbl','PBL cases','ti-users']]]];
 const TITLES=Object.fromEntries(MENU.flatMap(g=>g[1]).map(([k,l])=>[k,l]).concat([['settings','Settings'],['exams','Exams'],['admin','Admin'],['create','Create a test'],['mock','Mock exam'],['search','Search'],['home','Dashboard'],['tests','Previous tests'],['tbl','Question list']]));
@@ -412,7 +428,7 @@ function drawTabs(){const k=curKey();$('#menuBtn').style.visibility='';
  if(D){h+=row('home','Dashboard','ti-layout-dashboard')
  +g('Study')+row('tbl:due','Due today','ti-rotate',dueList().length)+row('create','Create a test','ti-plus')+row('mock','Mock exam','ti-clock','30 Qs')+row('weak','Weak areas','ti-target')+row('practice','Practice','ti-pencil')
  +g('Question lists')+row('tbl:repeated','Repeated','ti-repeat',listIds.repeated().length)+row('tbl:wrong','Wrong answers','ti-x',listIds.wrong().length)+row('tbl:flagged','Flagged','ti-flag',listIds.flagged().length)+row('tbl:marked','Marked problems','ti-alert-circle',listIds.marked().length)+row('tbl:notes','My notes','ti-notes',listIds.notes().length)
- +g('Read')+row('summary','Lecture summaries','ti-file-text',D.index.filter(x=>L(x.id)&&(L(x.id).summary.length||L(x.id).explain.length)).length)
+ +g('Read')+row('summary','Lecture summaries','ti-file-text',D.index.filter(x=>L(x.id)&&(L(x.id).summary.length||L(x.id).explain.length)).length)+row('lectures','Full lectures','ti-books',D.index.filter(x=>L(x.id)&&(L(x.id).full||L(x.id).explain.length)).length)
  +g('Practical & past exams')+row('ospe','OSPE','ti-microscope')+row('osce','OSCE','ti-stethoscope')+row('cre','Clinical cases (CRE)','ti-clipboard-heart')+row('pbl','PBL cases','ti-users')
  +g('Tools')+row('search','Search','ti-search')+row('all','My Patterns · all blocks','ti-layers-intersect')+row('settings','Settings','ti-settings')+(ADMIN?row('admin','Admin','ti-shield-lock'):'');
  const weeks={};tbLecs().forEach(x=>(weeks[x.id[0]]=weeks[x.id[0]]||[]).push(x));S.wo=S.wo||{};
@@ -456,9 +472,9 @@ function startQuiz(title,list,back){if(!list.length){toast('No questions here ye
 function repTag(q){if(!q.rep||q.rep<2)return'';return`<span class="tag t-high rep">Repeated ×${q.rep}</span>`}
 function seenTags(q){const b=(q.seen||q.batches||[]);return b.map(x=>`<span class="tag t-low">${esc(x)}</span>`).join('')}
 function expHTML(q,picked){const ok=picked===q.ans,L_='ABCDE';let h=`<div class="exp2"><div class="res2 ${ok?'ok':'no'}"><b>${ok?'✓ Correct':picked==null?'Not answered':'✗ Incorrect'}</b><span>${picked==null?'Correct answer '+L_[q.ans]:ok?'You chose '+L_[picked]:'You chose '+L_[picked]+' · correct answer '+L_[q.ans]}</span></div><div class="exb">`;
- if(q.kc){const f={wrong:['🔴','Key corrected'],arguable:['🟡','Two defensible answers · both accepted'],debatable:['⚪','Uncertain recall']}[q.kc.flag]||['📖','Key check'];
-  h+=`<div class="kcheck"><b>${f[0]} ${f[1]}</b>${q.kc.file!=null?`<div>File key: ${L_[q.kc.file]} · Slides: ${L_[q.ans]}</div>`:''}${q.kc.note?`<div>${esc(q.kc.note)}</div>`:''}</div>`}
- if(q.kd&&q.kd.length)h+=`<div class="kcheck"><b>Key differs between batches</b>${q.kd.map(k=>`<div>${esc(k.b)}: ${esc(k.a)}</div>`).join('')}</div>`;
+ if(q.kc){const f={wrong:['🔴','The test bank key is wrong · fixed here'],arguable:['🟡','Two defensible answers · both accepted'],debatable:['⚪','Uncertain recall']}[q.kc.flag]||['📖','Key check'];
+  h+=`<div class="kcheck"><b>${f[0]} ${f[1]}</b>${q.kc.file!=null?`<div>Test bank says <b>${L_[q.kc.file]}</b> · correct answer <b>${L_[q.ans]}</b></div>`:''}${q.kc.note?`<div>${esc(q.kc.note)}</div>`:''}</div>`}
+ if(q.kd&&q.kd.length)h+=`<div class="kcheck"><b>Another recall of this question keys a different answer</b>${q.kd.map(k=>`<div>${esc(k.a)}</div>`).join('')}</div>`;
  if(q.x){if(q.x.obj)h+=`<div class="obj2"><span>Educational objective</span><b>${esc(q.x.obj)}</b></div>`;
   h+=`<div class="pills xt"><button data-x="w">Why</button><button data-x="o" class="on">Each option</button><button data-x="s">Source</button></div>
   <div class="xp" data-p="w" hidden>${esc(q.x.why)}</div>
@@ -557,12 +573,27 @@ function vSummary(){if(!sub)return`<div class="eyebrow">One page per lecture</di
  const top=`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="chip" id="bk">← All summaries</button><span class="chip quiet">${esc(sub)} · ${esc(l.subject||'')}</span><span class="sp"></span><button class="chip${S.ar?' on':''}" id="arT" lang="ar">عربي</button></div><h1 style="margin:4px 0 12px">${esc(l.title)}</h1>`;
  if(!has&&!ex.length)return top+notesBox(l)+`<div class="card empty">This lecture's summary is coming soon. Its test bank is ready.</div><button class="btn full" id="tl">Test bank · ${l.tb.length}</button>`;
  const cards=has?l.summary.map(x=>sumCard(x.h,x.b,x.ar)).join(''):ex.map(p=>sumCard(p.h,[p.en],p.ar)).join('');
- return top+notesBox(l)+(l.key&&l.key.length?`<div class="shy"><b>High-yield · must memorise</b><ul>${l.key.map(k=>`<li>${fmtB(k)}</li>`).join('')}</ul></div>`:'')+`<div class="sgrid">${cards}</div>`
+ const figs=l.figs&&l.figs.length?`<div class="figs"><div class="row" style="align-items:baseline"><b style="flex:1">Key pictures from the slides</b><span class="muted" style="font-size:13px">${l.figs.length} · tap to zoom</span></div><div class="fgrid">${l.figs.map(f=>`<figure class="fig2"><img class="zm2" data-enc="${f.id}" alt="${esc(f.c)}"><figcaption>${esc(f.c)}</figcaption></figure>`).join('')}</div></div>`:'';
+ return top+notesBox(l)+(l.key&&l.key.length?`<div class="shy"><b>High-yield · must memorise</b><ul>${l.key.map(k=>`<li>${fmtB(k)}</li>`).join('')}</ul></div>`:'')+figs+`<div class="sgrid">${cards}</div>`
  +(has&&ex.length?`<details class="wkd" style="margin-top:14px"><summary><span>Detailed explanation</span><span class="muted" style="font-size:13px;margin-left:auto">${ex.length} points</span></summary><div class="sgrid" style="padding:0 12px 12px">${ex.map((p,i)=>{const qs=(p.q||[]).map(id=>Q[id]).filter(Boolean);return`<div class="scard"><h3>${esc(p.h)}${qs.length?` <button class="st" data-s="${i}">★ in exams</button>`:''}</h3><p>${fmtB(p.en)}</p>${p.ar&&S.ar?`<div class="sar" lang="ar" dir="rtl">${esc(p.ar)}</div>`:''}<div id="m${i}" hidden></div></div>`}).join('')}</div></details>`:'')
- +`<div class="row" style="margin-top:14px;gap:8px"><button class="btn${S.studied[sub]?'':' pri'}" id="ms" style="flex:1">${S.studied[sub]?'✓ Reviewed':'Mark as reviewed'}</button><button class="btn" id="tl" style="flex:1">Test bank · ${l.tb.length}</button></div>`}
-function bindSum(){const l=L(sub);$('#bk').onclick=()=>go('summary');const a=$('#arT');if(a)a.onclick=()=>{S.ar=!S.ar;save();render()};
+ +`<div class="row" style="margin-top:14px;gap:8px"><button class="btn${S.studied[sub]?'':' pri'}" id="ms" style="flex:1">${S.studied[sub]?'✓ Reviewed':'Mark as reviewed'}</button><button class="btn" id="tl" style="flex:1">Test bank · ${l.tb.length}</button></div>${l.full||ex.length?'<button class="pwide" id="gofull" style="margin-top:10px">Read the full lecture (English + عربي) →</button>':''}`}
+function bindSum(){const l=L(sub);hydrate();
+ document.querySelectorAll('img.zm2').forEach(im=>im.onclick=()=>{if(!im.src)return;const o=document.createElement('div');o.className='viewer';o.innerHTML=`<button class="vx" aria-label="Close">✕</button><div class="vin"><img src="${im.src}" alt=""></div><div class="vh">${esc(im.alt)} · tap the picture to zoom</div>`;document.body.appendChild(o);const v=o.querySelector('.vin img');v.onclick=()=>v.classList.toggle('big');o.querySelector('.vx').onclick=()=>o.remove()});$('#bk').onclick=()=>go('summary');const a=$('#arT');if(a)a.onclick=()=>{S.ar=!S.ar;save();render()};
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=e=>{e.preventDefault();const i=+b.dataset.s,box=$('#m'+i);if(!box.hidden){box.hidden=true;return}const qs=(l.explain[i].q||[]).map(id=>Q[id]).filter(Boolean);box.innerHTML=qs.map(q=>`<div class="mini"><div class="q">${esc(q.stem)}</div><div>Answer: <b>${esc(q.opts[q.ans])}</b></div></div>`).join('');box.hidden=false});
  const ms=$('#ms');if(ms)ms.onclick=()=>{if(!S.studied[sub]){S.studied[sub]=today();l.tb.slice().sort((a,b)=>b.rep-a.rep).slice(0,5).forEach(q=>{if(!S.q[q.id])S.q[q.id]={box:0,streak:0,right:0,wrong:0,due:addDays(3)}});markDay();save();toast('First review in 3 days')}render()};
+ const tl=$('#tl');if(tl)tl.onclick=()=>openLecture(sub);const gf=$('#gofull');if(gf)gf.onclick=()=>go('lectures',sub)}
+function vFull(){if(!sub)return`<div class="eyebrow">The whole lecture, explained</div><h1>Full lectures</h1><p class="muted" style="margin:-4px 0 12px">English with Arabic under each part, the slide pictures in place, and what the doctor stressed.</p>`+lecList('lectures');
+ const l=L(sub),lang=S.lang||'both',F=l.full||(l.explain||[]).map(p=>({h:p.h,en:[p.en],ar:p.ar}));const fc={};(l.figs||[]).forEach(f=>fc[f.id]=f.c);
+ const top=`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="chip" id="bk">← All lectures</button><span class="chip quiet">${esc(sub)} · ${esc(l.subject||'')}</span></div><h1 style="margin:4px 0 6px">${esc(l.title)}</h1>
+ <div class="seg" id="lang" style="margin:6px 0 14px">${[['both','English + عربي'],['en','English'],['ar','عربي']].map(([v,t])=>`<button data-v="${v}" class="${lang===v?'on':''}">${t}</button>`).join('')}</div>`;
+ if(!F.length)return top+`<div class="card empty">The full explanation of this lecture is being written. Meanwhile read its one-page summary.</div><button class="btn full" id="gsum">Open the summary</button>`;
+ const gfig=!l.full&&l.figs&&l.figs.length?`<div class="figs"><b>Key pictures from the slides</b><div class="fgrid">${l.figs.map(f=>`<figure class="fig2"><img class="zm2" data-enc="${f.id}" alt="${esc(f.c)}"><figcaption>${esc(f.c)}</figcaption></figure>`).join('')}</div></div>`:'';
+ return top+notesBox(l)+gfig+F.map(x=>`<section class="fsec"><h2>${esc(x.h)}</h2>${lang!=='ar'?`<ul class="fen">${x.en.map(y=>`<li>${fmtB(y)}</li>`).join('')}</ul>`:''}${x.ar&&lang!=='en'?`<div class="far" lang="ar" dir="rtl">${esc(x.ar)}</div>`:''}${x.figs&&x.figs.length?`<div class="fgrid ff">${x.figs.map(id=>`<figure class="fig2"><img class="zm2" data-enc="${id}" alt="${esc(fc[id]||'Slide picture')}"><figcaption>${esc(fc[id]||'')}</figcaption></figure>`).join('')}</div>`:''}${x.tip?`<div class="ftip"><b>Doctor / exam tip</b>${fmtB(x.tip)}</div>`:''}</section>`).join('')
+ +`<div class="row" style="margin-top:14px;gap:8px"><button class="btn${S.studied[sub]?'':' pri'}" id="ms" style="flex:1">${S.studied[sub]?'✓ Studied':'Mark as studied'}</button><button class="btn" id="tl" style="flex:1">Test bank · ${l.tb.length}</button></div><button class="pwide" id="gsum" style="margin-top:10px">One-page summary →</button>`}
+function bindFull(){const l=L(sub);hydrate();$('#bk').onclick=()=>go('lectures');const gs=$('#gsum');if(gs)gs.onclick=()=>go('summary',sub);
+ document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>{S.lang=b.dataset.v;save();render()});
+ document.querySelectorAll('img.zm2').forEach(im=>im.onclick=()=>{if(!im.src)return;const o=document.createElement('div');o.className='viewer';o.innerHTML=`<button class="vx" aria-label="Close">✕</button><div class="vin"><img src="${im.src}" alt=""></div><div class="vh">${esc(im.alt)} · tap the picture to zoom</div>`;document.body.appendChild(o);const v=o.querySelector('.vin img');v.onclick=()=>v.classList.toggle('big');o.querySelector('.vx').onclick=()=>o.remove()});
+ const ms=$('#ms');if(ms)ms.onclick=()=>{if(!S.studied[sub]){S.studied[sub]=today();markDay();save();toast('Marked as studied')}render()};
  const tl=$('#tl');if(tl)tl.onclick=()=>openLecture(sub)}
 function vLectures(){if(!sub)return`<h1>Lectures</h1>`+lecList('lectures');
  const l=L(sub);
@@ -849,8 +880,9 @@ function drawTest(){const t=TT,id=t.ids[t.i],q=Q[id],done=t.end||(t.mode==='tuto
   return`<button class="sn ${c}${j===t.i?' cur':''}${S.fl[x]?' fl':''}${S.nt[x]?' nt':''}${Q[x].rep>=4?' rp4':Q[x].rep>=3?' rp3':Q[x].rep>=2?' rp2':''}" data-j="${j}">${j+1}</button>`}).join('');
  const lec=L(q.lec);
  return`<div class="strip" id="strip">${strip}</div>
- <div class="qcard${q.rep>=2?' repq':''}"><div class="qh">Item ${t.i+1} of ${t.ids.length}</div><div class="muted" style="font-size:13.5px;margin-bottom:6px">${esc(q.lec)} · ${esc(lec?lec.title:'')}</div>
- <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">${repTag(q)}${seenTags(q)}${S.pp[id]?'<span class="tag pmt">✓ Paper</span>':''}${q.kc&&q.kc.flag?`<span class="tag t-med">${{wrong:'🔴 key corrected',arguable:'🟡 two answers',debatable:'⚪ uncertain recall'}[q.kc.flag]||''}</span>`:''}</div>
+ <div class="qcard${q.rep>=2?' repq':''}"><div class="qhead"><div style="min-width:0"><div class="qh">Item ${t.i+1} of ${t.ids.length}</div><div class="muted" style="font-size:13.5px">${esc(q.lec)} · ${esc(lec?lec.title:'')}</div></div>
+ <div class="qmarks">${q.rep>=2?`<span class="mk rp">Asked ×${q.rep}</span>`:''}${/doctor/i.test(q.note||'')?'<span class="mk dr">🩺 Doctor\'s question</span>':''}${S.pp[id]?'<span class="mk pp">✓ Paper</span>':''}</div></div>
+ ${(q.seen||q.batches||[]).length?`<div class="seen"><span class="muted">Seen in</span>${seenTags(q)}</div>`:''}
  ${q.case?`<div class="case"><b>Case</b>${esc(q.case)}</div>`:''}<div class="stem">${esc(q.stem)}</div>
  <div class="opts2">${q.opts.map((o,k)=>{let c='';if(rv){if(k===q.ans)c=' right';else if(k===sel)c=' wrong'}else if(k===sel)c=' sel';if(st.includes(k))c+=' struck';
   return`<div class="opt2${c}"><button class="ob" data-k="${k}" ${done?'disabled':''}><span class="lt">${'ABCDE'[k]}</span><span class="tx">${esc(o)}</span>${rv&&k===q.ans?'<span class="res">Correct</span>':rv&&k===sel?'<span class="res">Your answer</span>':''}</button>${done?'':`<button class="sx" data-s="${k}" aria-label="Cross out ${'ABCDE'[k]}">✕</button>`}</div>`}).join('')}</div>
@@ -949,12 +981,12 @@ function bindTBL(){const ids=listIds[TBL]();
  document.querySelectorAll('.li[data-j]').forEach(b=>b.onclick=()=>{const t=mkTest(LISTN[TBL],ids,'tutor');t.i=+b.dataset.j;openTest(t,'tbl')})}
 
 function render(){if(['ospe','osce','cre','pbl'].includes(view))exSeg=view;drawTabs();let h='';const v=$('#view');
- document.body.classList.add('tbmode');document.body.classList.toggle('wide',(view==='summary'||view==='lectures')&&!!sub&&!TT);document.body.classList.toggle('intest',!!TT);
+ document.body.classList.add('tbmode');document.body.classList.toggle('wide',view==='summary'&&!!sub&&!TT);document.body.classList.toggle('intest',!!TT);
  if(TT){v.innerHTML=TT.end&&TT.showRes?drawResult():drawTest();bindTest();return}
  if(mode==='all'){v.innerHTML=vAll();bindAll();return}
  if(view==='home'){v.innerHTML=vHome();bindHome()}
  else if(view==='summary'){v.innerHTML=vSummary();sub?bindSum():bindLecList('summary')}
- else if(view==='lectures'){view='summary';v.innerHTML=vSummary();sub?bindSum():bindLecList('summary')}
+ else if(view==='lectures'){v.innerHTML=vFull();sub?bindFull():bindLecList('lectures')}
  else if(view==='practice'){v.innerHTML=vPool(view);bindPool(view)}
  else if(view==='bank'){view='home';v.innerHTML=vHome();bindHome()}
  else if(view==='mock'){v.innerHTML=vMock();bindMock()}
