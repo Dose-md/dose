@@ -380,6 +380,11 @@ body.wide main{max-width:1040px}
 .mk{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .mk.rp{background:var(--ambbg);color:var(--amb)}.mk.dr{background:var(--accbg);color:var(--acc)}.mk.pp{background:color-mix(in srgb,var(--paper) 14%,transparent);color:var(--paper)}
 .seen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;font-size:12.5px}.seen .tag{font-size:12px}
+.lint{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:16px;padding:14px 16px;margin-bottom:12px}.lint>b{color:var(--acc);font-size:14px}.lint p{margin:6px 0 0;font-size:15.5px;line-height:1.6}
+.ltoc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.ltoc a{display:inline-flex;gap:6px;align-items:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13.5px}.ltoc a span{color:var(--acc);font-weight:700}
+.lnum{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accbg);color:var(--acc);font-size:14px;margin-right:8px;vertical-align:2px}
+.lrem{margin-top:10px;font-size:14px;line-height:1.55;color:var(--sub);border-top:1px dashed var(--line);padding-top:8px}.lrem>b{color:var(--acc);margin-right:6px}
+.fsec{scroll-margin-top:70px}
 </style>
 <script>
 {
@@ -413,7 +418,7 @@ $('#themeBtn').onclick=()=>{S.theme=document.documentElement.dataset.theme==='da
 
 const TABS=[['mock'],['search'],['create'],['tests'],['tbl'],['admin'],['home'],['summary'],['lectures'],['bank'],['practice'],['weak'],['ospe'],['osce'],['cre'],['pbl'],['exams']];
 const MENU=[['Home',[['home','Dashboard','ti-layout-dashboard'],['weak','My Weakness','ti-target']]],
- ['Lectures',[['summary','Lecture summaries','ti-file-text'],['lectures','Full lectures','ti-books'],['bank','Test Bank','ti-list-check'],['practice','Practice','ti-pencil']]],
+ ['Lectures',[['lectures','Lessons','ti-book-2'],['bank','Test Bank','ti-list-check'],['practice','Practice','ti-pencil']]],
  ['Practical & past exams',[['ospe','OSPE','ti-microscope'],['osce','OSCE','ti-stethoscope'],['cre','Clinical cases (CRE)','ti-clipboard-heart']]],
  ['PBL',[['pbl','PBL cases','ti-users']]]];
 const TITLES=Object.fromEntries(MENU.flatMap(g=>g[1]).map(([k,l])=>[k,l]).concat([['settings','Settings'],['exams','Exams'],['admin','Admin'],['create','Create a test'],['mock','Mock exam'],['search','Search'],['home','Dashboard'],['tests','Previous tests'],['tbl','Question list']]));
@@ -428,8 +433,7 @@ function drawTabs(){const k=curKey();$('#menuBtn').style.visibility='';
  if(D){h+=row('home','Dashboard','ti-layout-dashboard')
  +g('Study')+row('tbl:due','Due today','ti-rotate',dueList().length)+row('create','Create a test','ti-plus')+row('mock','Mock exam','ti-clock','30 Qs')+row('weak','Weak areas','ti-target')+row('practice','Practice','ti-pencil')
  +g('Question lists')+row('tbl:repeated','Repeated','ti-repeat',listIds.repeated().length)+row('tbl:wrong','Wrong answers','ti-x',listIds.wrong().length)+row('tbl:flagged','Flagged','ti-flag',listIds.flagged().length)+row('tbl:marked','Marked problems','ti-alert-circle',listIds.marked().length)+row('tbl:notes','My notes','ti-notes',listIds.notes().length)
- +g('Read')+row('summary','Lecture summaries','ti-file-text',D.index.filter(x=>L(x.id)&&(L(x.id).summary.length||L(x.id).explain.length)).length)+row('lectures','Full lectures','ti-books',D.index.filter(x=>L(x.id)&&(L(x.id).full||L(x.id).explain.length)).length)
- +g('Practical & past exams')+row('ospe','OSPE','ti-microscope')+row('osce','OSCE','ti-stethoscope')+row('cre','Clinical cases (CRE)','ti-clipboard-heart')+row('pbl','PBL cases','ti-users')
+ +g('Read')+row('lectures','Lessons','ti-book-2',D.index.filter(x=>L(x.id)&&L(x.id).lesson).length)+g('Practical & past exams')+row('ospe','OSPE','ti-microscope')+row('osce','OSCE','ti-stethoscope')+row('cre','Clinical cases (CRE)','ti-clipboard-heart')+row('pbl','PBL cases','ti-users')
  +g('Tools')+row('search','Search','ti-search')+row('all','My Patterns · all blocks','ti-layers-intersect')+row('settings','Settings','ti-settings')+(ADMIN?row('admin','Admin','ti-shield-lock'):'');
  const weeks={};tbLecs().forEach(x=>(weeks[x.id[0]]=weeks[x.id[0]]||[]).push(x));S.wo=S.wo||{};
  h+=Object.entries(weeks).map(([w,xs])=>{const st=xs.map(x=>lecStat(x.id)),dn=st.reduce((a,b)=>a+b.done,0),n=st.reduce((a,b)=>a+b.n,0),open=S.wo[w]!==0&&(S.wo[w]||xs.some(x=>x.id===curL)||Object.keys(S.wo).length===0);
@@ -565,7 +569,7 @@ function notesBox(l){if(!l.notes||!l.notes.length)return'';return`<div class="dn
 const EMW=new Set(['MOST','NOT','NO','ONLY','ALWAYS','NEVER','BOTH','ALL','BEST','FIRST','KEY','AND','OR','NEXT','LAST','HIGH','LOW','LATE','EARLY']);
 function fmtB(t){let h=esc(String(t)).replace(/\s•\s/g,' · ');
  h=h.replace(/^([^:=<]{2,42}?)(:|\s=\s)/,(m,a,b)=>`<b>${a}${b.trim()==='='?' =':':'}</b> `);
- h=h.replace(/\b[A-Z][A-Z'’\-–]*[A-Z](?:[ \-–\/][A-Z][A-Z'’\-–]*[A-Z])*\b/g,m=>{const w=m.split(/[ \-–\/]/);const hl=w.length>1&&w.some(x=>x.length>=4)||w.some(x=>x.length>=6)||w.some(x=>EMW.has(x));return hl?`<em class="hl">${m.toLowerCase()}</em>`:m});
+ h=h.replace(/\b[A-Z][A-Z'’\-–]*[A-Z](?:[ \-–\/][A-Z][A-Z'’\-–]*[A-Z])*\b/g,(m,o,all)=>{const w=m.split(/[ \-–\/]/);const hl=w.length>1&&w.some(x=>x.length>=4)||w.some(x=>x.length>=6)||w.some(x=>EMW.has(x));if(!hl)return m;let t=m.toLowerCase();const pre=all.slice(0,o).replace(/<[^>]*>/g,'');if(!pre.trim()||/[.:!?]\s*$/.test(pre))t=t[0].toUpperCase()+t.slice(1);return`<em class="hl">${t}</em>`});
  return h}
 function sumCard(h,b,ar){return`<div class="scard${b.length>7||b.join('').length>700?' wide2':''}"><h3>${esc(h)}</h3>${ar&&S.ar?`<div class="sar" lang="ar" dir="rtl">${esc(ar)}</div>`:''}<ul>${b.map(y=>`<li>${fmtB(y)}</li>`).join('')}</ul></div>`}
 function vSummary(){if(!sub)return`<div class="eyebrow">One page per lecture</div><h1>Lecture summaries</h1>`+lecList('summary');
@@ -582,18 +586,27 @@ function bindSum(){const l=L(sub);hydrate();
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=e=>{e.preventDefault();const i=+b.dataset.s,box=$('#m'+i);if(!box.hidden){box.hidden=true;return}const qs=(l.explain[i].q||[]).map(id=>Q[id]).filter(Boolean);box.innerHTML=qs.map(q=>`<div class="mini"><div class="q">${esc(q.stem)}</div><div>Answer: <b>${esc(q.opts[q.ans])}</b></div></div>`).join('');box.hidden=false});
  const ms=$('#ms');if(ms)ms.onclick=()=>{if(!S.studied[sub]){S.studied[sub]=today();l.tb.slice().sort((a,b)=>b.rep-a.rep).slice(0,5).forEach(q=>{if(!S.q[q.id])S.q[q.id]={box:0,streak:0,right:0,wrong:0,due:addDays(3)}});markDay();save();toast('First review in 3 days')}render()};
  const tl=$('#tl');if(tl)tl.onclick=()=>openLecture(sub);const gf=$('#gofull');if(gf)gf.onclick=()=>go('lectures',sub)}
-function vFull(){if(!sub)return`<div class="eyebrow">The whole lecture, explained</div><h1>Full lectures</h1><p class="muted" style="margin:-4px 0 12px">English with Arabic under each part, the slide pictures in place, and what the doctor stressed.</p>`+lecList('lectures');
- const l=L(sub),lang=S.lang||'both',F=l.full||(l.explain||[]).map(p=>({h:p.h,en:[p.en],ar:p.ar}));const fc={};(l.figs||[]).forEach(f=>fc[f.id]=f.c);
- const top=`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="chip" id="bk">← All lectures</button><span class="chip quiet">${esc(sub)} · ${esc(l.subject||'')}</span></div><h1 style="margin:4px 0 6px">${esc(l.title)}</h1>
- <div class="seg" id="lang" style="margin:6px 0 14px">${[['both','English + عربي'],['en','English'],['ar','عربي']].map(([v,t])=>`<button data-v="${v}" class="${lang===v?'on':''}">${t}</button>`).join('')}</div>`;
- if(!F.length)return top+`<div class="card empty">The full explanation of this lecture is being written. Meanwhile read its one-page summary.</div><button class="btn full" id="gsum">Open the summary</button>`;
- const gfig=!l.full&&l.figs&&l.figs.length?`<div class="figs"><b>Key pictures from the slides</b><div class="fgrid">${l.figs.map(f=>`<figure class="fig2"><img class="zm2" data-enc="${f.id}" alt="${esc(f.c)}"><figcaption>${esc(f.c)}</figcaption></figure>`).join('')}</div></div>`:'';
- return top+notesBox(l)+gfig+F.map(x=>`<section class="fsec"><h2>${esc(x.h)}</h2>${lang!=='ar'?`<ul class="fen">${x.en.map(y=>`<li>${fmtB(y)}</li>`).join('')}</ul>`:''}${x.ar&&lang!=='en'?`<div class="far" lang="ar" dir="rtl">${esc(x.ar)}</div>`:''}${x.figs&&x.figs.length?`<div class="fgrid ff">${x.figs.map(id=>`<figure class="fig2"><img class="zm2" data-enc="${id}" alt="${esc(fc[id]||'Slide picture')}"><figcaption>${esc(fc[id]||'')}</figcaption></figure>`).join('')}</div>`:''}${x.tip?`<div class="ftip"><b>Doctor / exam tip</b>${fmtB(x.tip)}</div>`:''}</section>`).join('')
- +`<div class="row" style="margin-top:14px;gap:8px"><button class="btn${S.studied[sub]?'':' pri'}" id="ms" style="flex:1">${S.studied[sub]?'✓ Studied':'Mark as studied'}</button><button class="btn" id="tl" style="flex:1">Test bank · ${l.tb.length}</button></div><button class="pwide" id="gsum" style="margin-top:10px">One-page summary →</button>`}
-function bindFull(){const l=L(sub);hydrate();$('#bk').onclick=()=>go('lectures');const gs=$('#gsum');if(gs)gs.onclick=()=>go('summary',sub);
- document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>{S.lang=b.dataset.v;save();render()});
+function lessonList(){return`<div class="list">${D.index.filter(x=>/^\d/.test(x.id)).map(x=>{const l=L(x.id),ok=l&&l.lesson;return`<button class="li${ok?'':' off'}" data-o="${x.id}"><span class="num">${esc(x.id)}</span><span class="t">${esc(x.title)}${S.studied[x.id]&&ok?' <i class="ti ti-circle-check" style="color:var(--grn)" aria-label="studied"></i>':''}</span>${ok?'':'<span class="tag t-low">Waiting for our slides</span>'}</button>`}).join('')}</div>`}
+function vFull(){if(!sub)return`<div class="eyebrow">Learn it or review it</div><h1>Lessons</h1><p class="muted" style="margin:-4px 0 12px">Each lecture in one place, written from our batch's slides only. <b>Learn</b> teaches it from zero; <b>Review</b> is the quick version before the exam.</p>`+lessonList();
+ const l=L(sub),X=l.lesson,md=S.lmode||'learn',ar=!!S.ar;
+ const top=`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="chip" id="bk">← All lessons</button><span class="chip quiet">${esc(sub)} · ${esc(l.subject||'')}</span><span class="sp"></span><button class="chip${ar?' on':''}" id="arT" lang="ar">عربي</button></div><h1 style="margin:4px 0 2px">${esc(l.title)}</h1>${X&&X.dr?`<div class="muted" style="margin-bottom:10px">${esc(X.dr)}</div>`:''}`;
+ if(!X)return top+`<div class="card empty">We don't have our batch's slides for this lecture yet, so the lesson is hidden. It will appear once the file is shared. The test bank is still open.</div><button class="btn full" id="tl">Test bank · ${l.tb.length}</button>`;
+ const fc={};(l.figs||[]).forEach(f=>fc[f.id]=f.c);const fig=id=>`<figure class="fig2"><img class="zm2" data-enc="${id}" alt="${esc(fc[id]||'Slide picture')}"><figcaption>${esc(fc[id]||'')}</figcaption></figure>`;
+ const seg=`<div class="seg" id="lmode" style="margin:4px 0 14px">${[['learn','📖 Learn · full lesson'],['review','⚡ Review · quick']].map(([v,t])=>`<button data-v="${v}" class="${md===v?'on':''}">${t}</button>`).join('')}</div>`;
+ const intro=`<div class="lint"><b>The idea in 30 seconds</b><p>${esc(X.intro)}</p>${ar&&X.ar_intro?`<div class="far" lang="ar" dir="rtl">${esc(X.ar_intro)}</div>`:''}</div>`;
+ const key=X.key&&X.key.length?`<div class="shy"><b>Must memorise</b><ul>${X.key.map(k=>`<li>${fmtB(k)}</li>`).join('')}</ul></div>`:'';
+ const toc=`<div class="ltoc">${X.secs.map((x,i)=>`<a href="#ls${i}" data-ls="${i}"><span>${i+1}</span>${esc(x.h)}</a>`).join('')}</div>`;
+ const used=new Set();X.secs.forEach(x=>(x.figs||[]).forEach(id=>used.add(id)));const rest=(l.figs||[]).filter(f=>!used.has(f.id));
+ let body;
+ if(md==='review')body=key+`<div class="sgrid">${X.secs.map(x=>sumCard(x.h,x.r&&x.r.length?x.r:x.en.slice(0,2),x.ar)).join('')}</div>`+(l.figs&&l.figs.length?`<div class="figs"><b>Key pictures from the slides</b><div class="fgrid">${l.figs.map(f=>fig(f.id)).join('')}</div></div>`:'');
+ else body=intro+toc+X.secs.map((x,i)=>`<section class="fsec" id="ls${i}"><h2><span class="lnum">${i+1}</span>${esc(x.h)}</h2><ul class="fen">${x.en.map(y=>`<li>${fmtB(y)}</li>`).join('')}</ul>${x.ar&&ar?`<div class="far" lang="ar" dir="rtl">${esc(x.ar)}</div>`:''}${x.figs&&x.figs.length?`<div class="fgrid ff">${x.figs.map(fig).join('')}</div>`:''}${x.tip?`<div class="ftip"><b>Exam tip</b>${fmtB(x.tip)}</div>`:''}${x.r&&x.r.length?`<div class="lrem"><b>Remember</b>${x.r.map(fmtB).join(' · ')}</div>`:''}</section>`).join('')+(rest.length?`<div class="figs"><b>More pictures from the slides</b><div class="fgrid">${rest.map(f=>fig(f.id)).join('')}</div></div>`:'')+key;
+ return top+seg+notesBox(l)+body+`<div class="row" style="margin-top:14px;gap:8px"><button class="btn${S.studied[sub]?'':' pri'}" id="ms" style="flex:1">${S.studied[sub]?'✓ Studied':'Mark as studied'}</button><button class="btn" id="tl" style="flex:1">Test bank · ${l.tb.length}</button></div>`}
+function bindFull(){if(!sub){bindLecList('lectures');return}const l=L(sub);hydrate();$('#bk').onclick=()=>go('lectures');
+ const a=$('#arT');if(a)a.onclick=()=>{S.ar=!S.ar;save();render()};
+ document.querySelectorAll('#lmode button').forEach(b=>b.onclick=()=>{S.lmode=b.dataset.v;save();render();window.scrollTo(0,0)});
+ document.querySelectorAll('[data-ls]').forEach(b=>b.onclick=e=>{e.preventDefault();const t=$('#ls'+b.dataset.ls);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
  document.querySelectorAll('img.zm2').forEach(im=>im.onclick=()=>{if(!im.src)return;const o=document.createElement('div');o.className='viewer';o.innerHTML=`<button class="vx" aria-label="Close">✕</button><div class="vin"><img src="${im.src}" alt=""></div><div class="vh">${esc(im.alt)} · tap the picture to zoom</div>`;document.body.appendChild(o);const v=o.querySelector('.vin img');v.onclick=()=>v.classList.toggle('big');o.querySelector('.vx').onclick=()=>o.remove()});
- const ms=$('#ms');if(ms)ms.onclick=()=>{if(!S.studied[sub]){S.studied[sub]=today();markDay();save();toast('Marked as studied')}render()};
+ const ms=$('#ms');if(ms)ms.onclick=()=>{if(!S.studied[sub]){S.studied[sub]=today();l.tb.slice().sort((a,b)=>b.rep-a.rep).slice(0,5).forEach(q=>{if(!S.q[q.id])S.q[q.id]={box:0,streak:0,right:0,wrong:0,due:addDays(3)}});markDay();save();toast('Marked as studied · first review in 3 days')}render()};
  const tl=$('#tl');if(tl)tl.onclick=()=>openLecture(sub)}
 function vLectures(){if(!sub)return`<h1>Lectures</h1>`+lecList('lectures');
  const l=L(sub);
@@ -981,10 +994,11 @@ function bindTBL(){const ids=listIds[TBL]();
  document.querySelectorAll('.li[data-j]').forEach(b=>b.onclick=()=>{const t=mkTest(LISTN[TBL],ids,'tutor');t.i=+b.dataset.j;openTest(t,'tbl')})}
 
 function render(){if(['ospe','osce','cre','pbl'].includes(view))exSeg=view;drawTabs();let h='';const v=$('#view');
- document.body.classList.add('tbmode');document.body.classList.toggle('wide',view==='summary'&&!!sub&&!TT);document.body.classList.toggle('intest',!!TT);
+ document.body.classList.add('tbmode');document.body.classList.toggle('wide',(view==='summary'||view==='lectures'&&S.lmode==='review')&&!!sub&&!TT);document.body.classList.toggle('intest',!!TT);
  if(TT){v.innerHTML=TT.end&&TT.showRes?drawResult():drawTest();bindTest();return}
  if(mode==='all'){v.innerHTML=vAll();bindAll();return}
  if(view==='home'){v.innerHTML=vHome();bindHome()}
+ else if(view==='summary'&&(!sub||/^\d/.test(sub))){view='lectures';v.innerHTML=vFull();bindFull()}
  else if(view==='summary'){v.innerHTML=vSummary();sub?bindSum():bindLecList('summary')}
  else if(view==='lectures'){v.innerHTML=vFull();sub?bindFull():bindLecList('lectures')}
  else if(view==='practice'){v.innerHTML=vPool(view);bindPool(view)}
